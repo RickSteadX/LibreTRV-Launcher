@@ -1,0 +1,21 @@
+{
+ "version": "2026.12.29.2",
+ "files": [
+  {
+   "path": "TERMS.txt",
+   "size": 6,
+   "sha256": "2da4c41ab9e5822edc730c75efd88a69bffce9994fd90cfd8252b96f29fb7d7c"
+  },
+  {
+   "path": "deep/\u00fc b.txt",
+   "size": 1,
+   "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+  },
+  {
+   "path": "opentrv",
+   "size": 7,
+   "sha256": "1310ca2c8932dbd118668bd97442558a3e1f546b5e15c69699dfbd6024f548d8"
+  }
+ ],
+ "signature": "81e4be16352b70e512cc119c5e422870d21b2ee1ec800f38d8b7617039fd0e86df5d3fde60bf35379b2c64f18d9cd8f2e32fa9f0c17ecac749ded566f5f4690f"
+}

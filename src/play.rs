@@ -211,11 +211,15 @@ struct Trace {
     name: String,
     id: u32,
     started: u64,
+    /// The folder of its client, when that is not the game's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    client: Option<PathBuf>,
 }
 
 impl Trace {
     fn of(name: &str, id: u32) -> Option<Self> {
-        Some(Self { server: String::new(), name: name.to_owned(), id, started: started(id)? })
+        let (server, name) = (String::new(), name.to_owned());
+        Some(Self { server, name, id, started: started(id)?, client: None })
     }
 
     fn runs(&self) -> bool {
@@ -241,7 +245,7 @@ pub fn remember<'a>(own: &Path, games: impl Iterator<Item = (&'a str, &'a Game)>
                 Process::Own(child) => Trace::of(&game.name, child.id())?,
                 Process::Found(trace) => trace.clone(),
             };
-            Some(Trace { server: server.to_owned(), ..trace })
+            Some(Trace { server: server.to_owned(), client: game.client.clone(), ..trace })
         })
         .collect();
     let _ = fs::write(own.join(GAMES), serde_json::to_vec(&traces).unwrap_or_default());
@@ -255,6 +259,7 @@ pub fn running(own: &Path) -> Vec<(String, Game)> {
     let found = traces.into_iter().filter(Trace::runs).map(|trace| {
         let game = Game {
             name: trace.name.clone(),
+            client: trace.client.clone(),
             process: Process::Found(trace.clone()),
             ticket: None,
             since: Instant::now().checked_sub(TICKET_STAYS).unwrap_or_else(Instant::now),
@@ -268,6 +273,8 @@ pub fn running(own: &Path) -> Vec<(String, Game)> {
 /// A game and the account that plays it.
 pub struct Game {
     pub name: String,
+    /// The folder of its client, when that is not the game's.
+    pub client: Option<PathBuf>,
     process: Process,
     ticket: Option<PathBuf>,
     since: Instant,
@@ -327,14 +334,20 @@ pub fn client(info: &ServerInfo) -> Result<String, String> {
     pc::client(info.client.as_deref(), &info.name)
 }
 
-/// Starts the game in `folder` for `signed`, its files in `own`, the launcher's data folder.
+/// Starts the game in `folder` for `signed`, its files in `own`, the launcher's data folder. The
+/// program is in `from` when the server hands it out by itself (`crate::client`).
 pub fn start(
     folder: &Path,
     own: &Path,
     info: &ServerInfo,
     signed: &SignedIn,
+    from: Option<&Path>,
 ) -> Result<Game, String> {
-    let exe = pc::program(folder, &client(info)?)?;
+    let name = client(info)?;
+    let exe = match from {
+        Some(from) => pc::installed(from, &name)?,
+        None => pc::program(folder, &name)?,
+    };
     let failed = |error: std::io::Error| t!("play.the_game_could_not_be_started", error);
     fs::create_dir_all(own).map_err(failed)?;
     sweep(own);
@@ -354,6 +367,7 @@ pub fn start(
     match child {
         Ok(child) => Ok(Game {
             name: signed.name.clone(),
+            client: from.map(Path::to_owned),
             process: Process::Own(child),
             ticket: Some(file),
             since: Instant::now(),
@@ -414,8 +428,8 @@ impl Game {
     /// A game that this test itself plays.
     pub fn running(name: &str) -> Self {
         let trace = Trace::of(name, std::process::id()).unwrap();
-        let process = Process::Found(trace);
-        Self { name: name.into(), process, ticket: None, since: Instant::now(), crashed: false }
+        let (process, since) = (Process::Found(trace), Instant::now());
+        Self { name: name.into(), client: None, process, ticket: None, since, crashed: false }
     }
 }
 
@@ -444,6 +458,8 @@ mod tests {
             theme: None,
             colours: None,
             client: None,
+            client_files: None,
+            client_key: None,
             discord_app: None,
             next_build: None,
             news: Vec::new(),
@@ -508,7 +524,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let told = |client: Option<&str>| {
             let info = ServerInfo { client: client.map(str::to_owned), ..info(None) };
-            start(dir.path(), dir.path(), &info, &signed("a")).err().unwrap()
+            start(dir.path(), dir.path(), &info, &signed("a"), None).err().unwrap()
         };
         let none = told(None);
         assert!(none.contains(EXE) || none.contains("Example"), "{none}");
@@ -525,11 +541,13 @@ mod tests {
         if let Process::Found(trace) = &mut gone.process {
             trace.started -= 60;
         }
-        let there = Game::running("a");
+        let mut there = Game::running("a");
+        there.client = Some("Clients/k/1.2".into());
         remember(dir.path(), [("s", &there), ("s", &gone)].into_iter());
         let mut found = running(dir.path());
         assert_eq!((found.len(), found[0].0.as_str(), found[0].1.name.as_str()), (1, "s", "a"));
         assert!(found[0].1.runs());
+        assert_eq!(found[0].1.client.as_deref(), Some(Path::new("Clients/k/1.2")));
         // As a launcher that knew one server wrote it.
         let text = fs::read_to_string(dir.path().join(GAMES)).unwrap();
         fs::write(dir.path().join(GAMES), text.replace(r#""server":"s","#, "")).unwrap();

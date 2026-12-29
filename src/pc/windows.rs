@@ -479,6 +479,11 @@ pub fn program(folder: &Path, name: &str) -> Result<PathBuf, String> {
     Err(t!("play.is_missing_in", exe = name, folder = folder.display()))
 }
 
+/// The program `name` of a client that is in a folder of its own, `folder`.
+pub fn installed(folder: &Path, name: &str) -> Result<PathBuf, String> {
+    program(folder, name)
+}
+
 /// Whether the game ended with a code that Windows gives for an error, such as 0xC0000005.
 pub fn is_crash(ended: ExitStatus) -> bool {
     ended.code().is_some_and(|code| code as u32 >= 0xC000_0000 && code != -1)

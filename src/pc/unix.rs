@@ -581,12 +581,22 @@ pub fn program(folder: &Path, name: &str) -> Result<PathBuf, String> {
     let program = find(folder, name).or(beside);
     let program =
         program.ok_or_else(|| t!("play.is_in_neither", exe = name, folder = folder.display()))?;
-    // A download has no right to be run. Where that cannot be given, the start says why not.
+    // Where the right to run it cannot be given, the start says why not.
     let _ = let_run(&program);
     Ok(program)
 }
 
-/// Lets whoever may read `program` run it, unless somebody may already.
+/// The program `name` of a client that is in a folder of its own, `folder`.
+pub fn installed(folder: &Path, name: &str) -> Result<PathBuf, String> {
+    let program = find(folder, name);
+    let program =
+        program.ok_or_else(|| t!("play.is_missing_in", exe = name, folder = folder.display()))?;
+    let _ = let_run(&program);
+    Ok(program)
+}
+
+/// Lets whoever may read `program` run it, unless somebody may already: a download has no right to
+/// be run.
 fn let_run(program: &Path) -> io::Result<()> {
     let mode = fs::metadata(program)?.permissions().mode();
     if mode & 0o111 != 0 {

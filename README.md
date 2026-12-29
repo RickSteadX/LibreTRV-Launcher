@@ -21,7 +21,7 @@ It is a beta version, for Windows and Linux. Not affiliated with or endorsed by 
 
 - **Separate install:** never touches Glyph or Steam
 - **Checked files:** every download is verified, and damaged files can be repaired
-- **Automatic updates:** signed, for the launcher itself
+- **Automatic updates:** signed, for the launcher itself and for the client of a server that hands one out
 - **Several accounts:** play them side by side
 - **Mods:** install, update, share and switch between profiles
 - **Live news:** players online, events and contest winners

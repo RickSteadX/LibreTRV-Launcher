@@ -73,9 +73,23 @@ fn signed(key: &str, newest: &Newest) -> bool {
 fn signed_as(kind: &str, key: &str, newest: &Newest) -> bool {
     let (file, version) = (&newest.file, &newest.version);
     let text = format!("LibreTRV-Launcher{kind} {version} {} {}", file.size, file.sha256);
-    let key = bytes(key).and_then(|key| VerifyingKey::from_bytes(&key).ok());
-    let signature = bytes(&newest.signature).map(|bytes| Signature::from_bytes(&bytes));
-    key.zip(signature).is_some_and(|(key, by)| key.verify_strict(text.as_bytes(), &by).is_ok())
+    verified(key, &text, &newest.signature)
+}
+
+/// Whether `signature` is over `text` and by the private half of `key`, both written as hex.
+pub fn verified(key: &str, text: &str, signature: &str) -> bool {
+    let signature = bytes(signature).map(|bytes| Signature::from_bytes(&bytes));
+    let by = public(key).zip(signature);
+    by.is_some_and(|(key, by)| key.verify_strict(text.as_bytes(), &by).is_ok())
+}
+
+fn public(key: &str) -> Option<VerifyingKey> {
+    bytes(key).and_then(|key| VerifyingKey::from_bytes(&key).ok())
+}
+
+/// Whether `key` is a public key as hex.
+pub fn is_key(key: &str) -> bool {
+    public(key).is_some()
 }
 
 /// The `N` bytes that `hex` writes.

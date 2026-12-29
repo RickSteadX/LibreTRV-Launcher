@@ -274,7 +274,7 @@ pub fn one(agent: &Agent, base: &str, file: &FileEntry, to: &Path) -> Result<(),
     download(agent, base, file, to, &Progress::default())
 }
 
-fn checked(list: FileList, build: &str) -> Result<FileList, String> {
+pub fn checked(list: FileList, build: &str) -> Result<FileList, String> {
     let hash = |text: &str| {
         text.len() == 64 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
     };
@@ -819,7 +819,8 @@ pub mod tests {
                 let encoded = |line: &String| line.to_lowercase().starts_with("accept-encoding");
                 let encoded = rest.filter(encoded).any(|line| !line.ends_with("identity"));
                 let path = first.split(' ').nth(1).unwrap().to_owned();
-                assert!(!encoded || path.starts_with("/builds/"), "asked for as it is");
+                let is_list = path.ends_with(".json");
+                assert!(!encoded || is_list, "asked for as it is");
                 let page = pages.iter().find(|(end, _)| path.ends_with(end));
                 let (status, body) =
                     page.map_or(("404 Not Found", &[][..]), |(_, body)| ("200 OK", body));

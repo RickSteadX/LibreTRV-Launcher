@@ -10,6 +10,7 @@ mod apart;
 mod app;
 mod assign;
 mod bug;
+mod client;
 mod discord;
 mod files;
 mod home;

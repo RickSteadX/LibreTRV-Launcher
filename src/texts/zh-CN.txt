@@ -86,6 +86,7 @@ close = 关闭
 version = 版本 {version}
 server_version = 服务器版本 {version}
 game_build = 游戏版本 {build}
+client_version = 客户端 {version}
 files_to_download = 需要下载 {count} 个文件，{size}。
 language = 语言
 make_the_account_on_the_website = 请在打开的网站上创建账号，然后在这里输入登录名和密码。
@@ -405,6 +406,11 @@ who_plays_with_mods = 谁使用这 {count} 个模组？
 
 [discord]
 playing_on = 正在 {server} 游玩
+
+[client]
+its_list_cannot_be_read = 无法读取此服务器的客户端列表。
+is_not_signed = 此服务器的客户端 {version} 未使用服务器的密钥签名，因此启动器不会接受它。请告知服务器管理员。
+could_not_be_looked_for = 无法查找客户端：{why}
 
 [files]
 the_file_list_cannot_be_read = 无法读取文件列表。

@@ -86,6 +86,7 @@ close = Закрыть
 version = Версия {version}
 server_version = Версия сервера {version}
 game_build = Сборка игры {build}
+client_version = Клиент {version}
 files_to_download = Нужно загрузить {count} файл, {size}.|Нужно загрузить {count} файла, {size}.|Нужно загрузить {count} файлов, {size}.
 language = Язык
 make_the_account_on_the_website = Создайте аккаунт на открывшемся сайте, а затем введите здесь его логин и пароль.
@@ -405,6 +406,11 @@ who_plays_with_mods = Кто играет с {count} модом?|Кто игра
 
 [discord]
 playing_on = Играет на {server}
+
+[client]
+its_list_cannot_be_read = Не удаётся прочитать список файлов клиента этого сервера.
+is_not_signed = Клиент {version} этого сервера не подписан ключом сервера, поэтому лаунчер его не берёт. Сообщите администратору сервера.
+could_not_be_looked_for = Не удалось проверить клиент: {why}
 
 [files]
 the_file_list_cannot_be_read = Не удаётся прочитать список файлов.

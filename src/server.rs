@@ -5,8 +5,8 @@ use std::time::Duration;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ureq::Agent;
 
-use crate::discord;
 use crate::rules::Rules;
+use crate::{discord, update};
 
 const INFO_MAX: u64 = 1024 * 1024;
 const PICTURE_MAX: u64 = 8 * 1024 * 1024;
@@ -67,6 +67,12 @@ pub struct ServerInfo {
     /// The program of the game's folder to start; without it the game's own.
     #[serde(default, deserialize_with = "client")]
     pub client: Option<String>,
+    /// Where that program is served, when it is not among the game's files (`crate::client`).
+    #[serde(default)]
+    pub client_files: Option<String>,
+    /// The public key of its releases, as hex.
+    #[serde(default)]
+    pub client_key: Option<String>,
     /// The server's own colours for the launcher.
     #[serde(default, deserialize_with = "colours")]
     pub colours: Option<Colours>,
@@ -177,8 +183,20 @@ impl ServerInfo {
         if !one_line(&self.game) || !one_line(&self.build) || self.build.contains(['/', '\\']) {
             return Err(t!("server.the_server_sent_details_that_this").into());
         }
+        // A client of its own needs a name to start it by and a key to know it by.
+        let known = self.client.is_some() && self.client_key.as_deref().is_some_and(update::is_key);
+        if self.client_files.is_some() && !known {
+            return Err(t!("server.the_server_sent_details_that_this").into());
+        }
         secure(&self.login)?;
-        let others = [&self.files, &self.banner, &self.banner_link, &self.sign_up, &self.api];
+        let others = [
+            &self.files,
+            &self.client_files,
+            &self.banner,
+            &self.banner_link,
+            &self.sign_up,
+            &self.api,
+        ];
         for url in others.into_iter().flatten() {
             secure(url)?;
         }
@@ -306,6 +324,8 @@ mod tests {
             theme: None,
             colours: None,
             client: None,
+            client_files: None,
+            client_key: None,
             discord_app: None,
             next_build: None,
             news: Vec::new(),
@@ -396,5 +416,25 @@ mod tests {
         assert!(climbing.check().is_err());
         let plain = ServerInfo { files: Some("http://example.org".into()), ..sample() };
         assert!(plain.check().is_err());
+    }
+
+    #[test]
+    fn a_client_of_its_own_needs_a_name_and_a_key() {
+        const KEY: &str = "a563297690061eb754c062833cddd53a0f5cbd9249e5cd3ff7072aeda2649c86";
+        let with = |files: &str, name: Option<&str>, key: Option<&str>| {
+            let own = |text: &str| Some(text.to_owned());
+            let info = ServerInfo {
+                client: name.and_then(own),
+                client_files: own(files),
+                client_key: key.and_then(own),
+                ..sample()
+            };
+            info.check().is_ok()
+        };
+        let (at, name) = ("https://files.example.org/opentrv", Some("opentrv.exe"));
+        assert!(with(at, name, Some(KEY)) && with(at, name, Some(&KEY.to_uppercase())));
+        assert!(!with(at, None, Some(KEY)) && !with(at, name, None));
+        assert!(!with(at, name, Some("abc")) && !with(at, name, Some(&"0".repeat(63))));
+        assert!(!with("http://files.example.org", name, Some(KEY)));
     }
 }

@@ -19,6 +19,7 @@ use zeroize::{Zeroize, Zeroizing};
 use crate::account;
 use crate::ahead::{self, Ahead};
 use crate::assign::{self, Assign, Whose};
+use crate::client::{self, Client, Source};
 use crate::discord::{self, Discord};
 use crate::files::{self, FileList, Progress};
 use crate::log::{self, Log};
@@ -190,13 +191,13 @@ pub enum Message {
     Watch,
     Focused,
     /// What the server at this address says while the launcher is open, and a newer launcher.
-    Looked(String, Result<Box<ServerInfo>, String>, Result<Option<String>, String>),
+    Looked(String, Result<Box<ServerInfo>, String>, Result<Option<String>, String>, Option<String>),
     UpdateLauncher,
     LauncherUpdated(Result<Option<PathBuf>, String>),
     Updated(Box<ServerInfo>, Result<Option<PathBuf>, String>),
     Banners(String, Vec<Handle>),
     NextBanner,
-    Checked(Result<(Arc<FileList>, Lacks), String>),
+    Checked(Result<(Arc<Found>, Lacks), String>),
     Fetched(Result<(), String>),
     SignedIn(Result<Box<SignedIn>, Refused>),
     /// What of the mods in the folder broke a rule of the server, before the account's game starts.
@@ -210,7 +211,18 @@ pub enum Message {
     OldGone(Result<(), String>),
 }
 
-/// What the game folder lacks.
+/// What the files were held against.
+#[derive(Default)]
+pub struct Found {
+    /// None when the server hands out no game.
+    game: Option<FileList>,
+    /// None when the client is among the game's files.
+    client: Option<Client>,
+    /// Why a newer client is not taken.
+    refused: Option<String>,
+}
+
+/// What the game folder lacks, and the client.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct Lacks {
     pub files: usize,
@@ -219,12 +231,14 @@ pub struct Lacks {
     pub all: bool,
     /// How many files of an earlier build were removed.
     pub removed: usize,
+    /// All of it is the client's, which needs no game to end: the one that runs has its own version.
+    pub client_only: bool,
 }
 
 pub enum Files {
     Unknown,
     Checking,
-    Lacking(Arc<FileList>, Lacks),
+    Lacking(Arc<Found>, Lacks),
     Fetching,
     /// The game is on its way to another folder.
     Moving,
@@ -291,6 +305,8 @@ pub struct Launcher {
     /// The banner's pictures, the one shown first.
     pub banners: VecDeque<Handle>,
     pub files: Files,
+    /// The folder of the client that is ready, when the server hands it out by itself.
+    client: Option<PathBuf>,
     pub progress: Arc<Progress>,
     pub ahead: Ahead,
     pub name: String,
@@ -415,6 +431,7 @@ impl Launcher {
             asked: Instant::now(),
             banners: VecDeque::new(),
             files: Files::Unknown,
+            client: None,
             progress: Arc::default(),
             ahead: Ahead::default(),
             name: settings.name.clone(),
@@ -732,7 +749,9 @@ impl Launcher {
             let info = server::info(&agent, &server);
             let base = info.as_ref().ok().and_then(|info| info.files.as_deref());
             let newer = base.map_or(Ok(None), |base| update::version(&agent, base));
-            Message::Looked(server, info.map(Box::new), newer)
+            let client = info.as_ref().ok().and_then(Source::of);
+            let client = client.and_then(|source| source.version(&agent));
+            Message::Looked(server, info.map(Box::new), newer, client)
         })
     }
 
@@ -742,6 +761,7 @@ impl Launcher {
         server: &str,
         answer: Result<Box<ServerInfo>, String>,
         newer: Result<Option<String>, String>,
+        client: Option<String>,
     ) -> Task<Message> {
         if self.server.as_deref() != Some(server) || self.asking || self.updating {
             return Task::none();
@@ -757,19 +777,29 @@ impl Launcher {
             Ok(newer) => self.newer = newer,
             Err(why) => self.say(&why),
         }
-        let Some(before) =
-            self.info.replace(info).filter(|before| Some(before) != self.info.as_ref())
+        let new_client = self.client_version().zip(client);
+        let new_client = new_client.is_some_and(|(have, client)| client::newer(&client, have));
+        let Some(before) = self
+            .info
+            .replace(info)
+            .filter(|before| Some(before) != self.info.as_ref() || new_client)
         else {
             return Task::none();
         };
         let info = self.info.as_ref().expect("it was just put there");
+        let new_client =
+            new_client || info.client != before.client || Source::of(info) != Source::of(&before);
         let new_build = info.build != before.build || info.files != before.files;
         let banner =
             if info.banner == before.banner { Task::none() } else { self.fetch_banner(info) };
-        if !new_build {
+        if !new_build && !new_client {
             return banner;
         }
-        self.say(&format!("The server plays build {} now.", info.build));
+        self.say(&if new_build {
+            format!("The server plays build {} now.", info.build)
+        } else {
+            "The server has another client now.".to_owned()
+        });
         // A download or check under way looks at the build again when it ends.
         let check = if self.busy() { Task::none() } else { self.check(false) };
         Task::batch([banner, check])
@@ -810,17 +840,21 @@ impl Launcher {
             return self.fail(Place::Files, why);
         }
         let folder = self.folder();
-        let Some(base) = info.files.clone() else {
-            if folder.join(play::EXE).is_file() {
+        let (base, source) = (info.files.clone(), Source::of(info));
+        if base.is_none() {
+            if !folder.join(play::EXE).is_file() {
+                self.files = Files::Unknown;
+                let why = t!("app.this_server_does_not_hand_out");
+                return self.fail(Place::Files, why.into());
+            }
+            if source.is_none() {
                 self.files = Files::Ready;
                 return Task::none();
             }
-            self.files = Files::Unknown;
-            let why = t!("app.this_server_does_not_hand_out");
-            return self.fail(Place::Files, why.into());
-        };
-        let build = info.build.clone();
+        }
+        let (build, own) = (info.build.clone(), self.own.clone());
         let (free, default) = (self.games.is_empty(), self.settings.is_default(&self.own, &folder));
+        self.client = None;
         self.progress = Arc::default();
         self.files = Files::Checking;
         let (agent, progress) = (self.agent.clone(), Arc::clone(&self.progress));
@@ -836,10 +870,11 @@ impl Launcher {
                     files: lacking.len(),
                     bytes: ahead::left(&folder, &lacking),
                     all: lacking.len() == list.files.len(),
+                    client_only: false,
                 };
-                Ok((Arc::new(list), lacks))
+                Ok((list, lacks))
             };
-            let checked = match files::list(&agent, &base, &build) {
+            let game = |base: String| match files::list(&agent, &base, &build) {
                 Ok(list) => {
                     let checked = look(list);
                     if let Ok((list, _)) = &checked {
@@ -853,18 +888,29 @@ impl Launcher {
                     _ => Err(why),
                 },
             };
+            let checked = base.map(game).transpose().and_then(|game| {
+                let (game, mut lacks) = game.unzip();
+                let mut found = Found { game, ..Found::default() };
+                if let Some(source) = source {
+                    let looked = client::look(&agent, &source, &own)?;
+                    lacks = Some(with_client(lacks, &looked, every, &progress)?);
+                    (found.client, found.refused) = (Some(looked.client), looked.refused);
+                }
+                Ok((Arc::new(found), lacks.unwrap_or_default()))
+            });
             Message::Checked(checked)
         })
     }
 
-    fn fetch(&mut self, list: Arc<FileList>) -> Task<Message> {
+    fn fetch(&mut self, found: Arc<Found>) -> Task<Message> {
         let folder = self.folder();
-        if let Err(why) = settings::may_hold_game(&folder) {
+        let base = self.info.as_ref().and_then(|info| info.files.clone());
+        let base = base.filter(|_| found.game.is_some());
+        if base.is_some()
+            && let Err(why) = settings::may_hold_game(&folder)
+        {
             return self.fail(Place::Files, why);
         }
-        let Some(base) = self.info.as_ref().and_then(|info| info.files.clone()) else {
-            return Task::none();
-        };
         self.progress = Arc::default();
         self.trouble = None;
         self.pace.clear();
@@ -873,16 +919,47 @@ impl Launcher {
         self.ahead.reset();
         let lock = Arc::clone(&self.ahead.alone);
         work(move || {
-            files::line_up(&list, &folder);
-            let fetched =
-                files::missing(&list, &folder, false, &Progress::default()).and_then(|lacking| {
-                    if let Some(_held) = ahead::alone(&lock) {
-                        ahead::take(&folder, &lacking);
-                    }
-                    files::fits(&folder, &lacking)?;
-                    files::fetch(&agent, &base, &folder, &lacking, &progress)
-                });
+            let client = found.client.as_ref();
+            let client = client.map_or(Ok(()), |client| client.fetch(&agent, &progress));
+            let game = |base: String, list: &FileList| {
+                files::line_up(list, &folder);
+                let lacking = files::missing(list, &folder, false, &Progress::default())?;
+                if lacking.is_empty() {
+                    return Ok(());
+                }
+                if let Some(_held) = ahead::alone(&lock) {
+                    ahead::take(&folder, &lacking);
+                }
+                files::fits(&folder, &lacking)?;
+                files::fetch(&agent, &base, &folder, &lacking, &progress)
+            };
+            let fetched = client.and_then(|()| match base.zip(found.game.as_ref()) {
+                Some((base, list)) => game(base, list),
+                None => Ok(()),
+            });
             Message::Fetched(fetched)
+        })
+    }
+
+    /// The version of the client that is ready to play, when the server hands it out by itself.
+    pub fn client_version(&self) -> Option<&str> {
+        self.client.as_ref()?.file_name()?.to_str()
+    }
+
+    /// Removes older clients than the one that is ready, but for those that games run from.
+    fn tidy_clients(&self) {
+        let Some(folder) = self.client.clone() else { return };
+        let games = self.games.iter().chain(self.away.values().flat_map(|away| &away.games));
+        let used: Vec<PathBuf> = games.filter_map(|game| game.client.clone()).collect();
+        std::thread::spawn(move || client::tidy(&folder, &used));
+    }
+
+    /// Whether the server plays another build by now than the one that was looked for, or names
+    /// another client.
+    fn is_outdated(&self, found: &Found) -> bool {
+        self.info.as_ref().is_some_and(|info| {
+            found.game.as_ref().is_some_and(|list| list.build != info.build)
+                || found.client.as_ref().map(Client::source) != Source::of(info).as_ref()
         })
     }
 
@@ -1292,7 +1369,7 @@ impl Launcher {
         let Some(info) = &self.info else {
             return Task::none();
         };
-        match play::start(folder, &self.own, info, signed) {
+        match play::start(folder, &self.own, info, signed, self.client.as_deref()) {
             Ok(game) => {
                 self.trouble = None;
                 self.crashed = None;
@@ -1419,12 +1496,12 @@ impl Launcher {
                 self.trouble = None;
                 self.check(false)
             }
-            Files::Lacking(..) if !self.games.is_empty() => {
+            Files::Lacking(_, lacks) if !lacks.client_only && !self.games.is_empty() => {
                 self.fail(Place::Files, t!("app.close_the_game_first_then_update").into())
             }
-            Files::Lacking(list, _) => {
-                let list = Arc::clone(list);
-                self.fetch(list)
+            Files::Lacking(found, _) => {
+                let found = Arc::clone(found);
+                self.fetch(found)
             }
             Files::Fetching | Files::Moving => {
                 self.progress.stop.store(true, Ordering::Relaxed);
@@ -1598,9 +1675,10 @@ impl Launcher {
         let server = server.unwrap_or("unknown");
         format!(
             "LibreTRV Launcher {VERSION}\n{}: {system} ({kernel})\nLanguage: {}\nServer: {server}\nGame build: {build}, {state}\n\
-             Folder: {}\nMods: {} on, {off} off, {own} accounts with mods of their own\n",
+             {}Folder: {}\nMods: {} on, {off} off, {own} accounts with mods of their own\n",
             pc::SYSTEM,
             texts::language().name(),
+            self.client_version().map(|version| format!("Client: {version}\n")).unwrap_or_default(),
             game.display(),
             mods.len() - off,
         )
@@ -2010,7 +2088,9 @@ impl Launcher {
                     news
                 };
             }
-            Message::Looked(server, answer, newer) => return self.looked(&server, answer, newer),
+            Message::Looked(server, answer, newer, client) => {
+                return self.looked(&server, answer, newer, client);
+            }
             Message::UpdateLauncher => return self.update_launcher(),
             Message::LauncherUpdated(done) => {
                 self.updating = false;
@@ -2026,23 +2106,26 @@ impl Launcher {
                 }
             }
             Message::NextBanner => self.banners.rotate_left(1.min(self.banners.len())),
-            Message::Checked(Ok((list, _)))
-                if self.info.as_ref().is_some_and(|info| info.build != list.build) =>
-            {
+            Message::Checked(Ok((found, _))) if self.is_outdated(&found) => {
                 return self.check(false);
             }
-            Message::Checked(Ok((_, lacks))) if lacks.files == 0 => {
+            Message::Checked(Ok((found, lacks))) if lacks.files == 0 => {
                 if lacks.removed > 0 {
                     self.say(&format!("{} files of an earlier build removed.", lacks.removed));
                 }
                 self.files = Files::Ready;
+                self.client = found.client.as_ref().map(|client| client.folder.clone());
+                self.tidy_clients();
                 if self.next_build().is_none() {
                     self.drop_ahead();
                 }
+                if let Some(why) = &found.refused {
+                    return self.fail(Place::Files, why.clone());
+                }
             }
-            Message::Checked(Ok((list, lacks))) => {
+            Message::Checked(Ok((found, lacks))) => {
                 self.say(&format!("{} files to download.", lacks.files));
-                self.files = Files::Lacking(list, lacks);
+                self.files = Files::Lacking(found, lacks);
             }
             Message::Checked(Err(why)) => {
                 self.files = Files::Unknown;
@@ -2534,6 +2617,24 @@ impl Drop for Launcher {
     }
 }
 
+/// What is lacking with the client that was `looked` for beside the game, which lacks `game`.
+fn with_client(
+    game: Option<Lacks>,
+    looked: &client::Looked,
+    every: bool,
+    progress: &Progress,
+) -> Result<Lacks, String> {
+    let lacking = looked.client.missing(every, progress)?;
+    let game = game.unwrap_or(Lacks { all: true, ..Lacks::default() });
+    Ok(Lacks {
+        files: game.files + lacking.len(),
+        bytes: game.bytes + lacking.iter().map(|file| file.cost()).sum::<u64>(),
+        all: game.all && looked.first && !lacking.is_empty(),
+        client_only: game.files == 0,
+        ..game
+    })
+}
+
 /// Runs `job` on a thread of its own and brings its message back.
 pub fn work(job: impl FnOnce() -> Message + Send + 'static) -> Task<Message> {
     let (say, told) = oneshot::channel();
@@ -2716,9 +2817,8 @@ pub mod tests {
         assert!(!launcher.awaits_name());
         press(&mut launcher, "Create an account", "sign-up-before");
         assert!(launcher.signing_up && launcher.awaits_name());
-        let list = serde_json::from_str(r#"{"build": "X", "files": []}"#).unwrap();
         let lacks = Lacks { bytes: 8_100_000_000, all: true, ..Lacks::default() };
-        launcher.files = Files::Lacking(Arc::new(list), lacks);
+        launcher.files = Files::Lacking(Arc::default(), lacks);
         look_at(&mut launcher, "play-sign-up", "name");
         launcher.files = Files::Ready;
         let _ = launcher.update(Message::ShowMods(true));
@@ -3030,7 +3130,8 @@ pub mod tests {
         let info = launcher.info.clone().unwrap();
         let mut look = |server: &str, info: Result<ServerInfo, String>, newer: Option<&str>| {
             let newer = Ok(newer.map(str::to_owned));
-            let _ = launcher.update(Message::Looked(server.into(), info.map(Box::new), newer));
+            let info = info.map(Box::new);
+            let _ = launcher.update(Message::Looked(server.into(), info, newer, None));
             launcher.trouble.is_none() && launcher.games.len() == 1
         };
         assert!(look(&server, Err("The server cannot be reached.".into()), None));
@@ -3041,12 +3142,15 @@ pub mod tests {
         assert!(matches!(launcher.files, Files::Ready));
         press(&mut launcher, "", "news");
 
-        let list = |build: &str| Arc::new(FileList { build: build.into(), files: Vec::new() });
+        let list = |build: &str| {
+            let game = Some(FileList { build: build.into(), files: Vec::new() });
+            Arc::new(Found { game, ..Found::default() })
+        };
         let lacks = Lacks { files: 2, bytes: 2_000_000, ..Lacks::default() };
         launcher.files = Files::Fetching;
         let files = Some("https://files.example.org".to_owned());
         let build = ServerInfo { build: "Y".into(), files, ..news };
-        let answer = Message::Looked(server, Ok(Box::new(build)), Ok(None));
+        let answer = Message::Looked(server, Ok(Box::new(build)), Ok(None), None);
         let _ = launcher.update(answer);
         assert!(matches!(launcher.files, Files::Fetching) && launcher.newer.is_none());
         let _ = launcher.update(Message::Fetched(Ok(())));
@@ -3057,6 +3161,52 @@ pub mod tests {
         assert_eq!(press(&mut launcher, "Update", "new-build"), 1);
         assert_eq!(launcher.games.len(), 1);
         assert!(launcher.trouble.as_ref().is_some_and(|(_, why)| why.contains("Close the game")));
+    }
+
+    #[test]
+    fn a_servers_own_client_is_updated_while_a_game_runs() {
+        let own = tempfile::tempdir().unwrap();
+        let mut launcher = ready(own.path());
+        signed_in(&mut launcher, "anna");
+        let agent = server::agent();
+        let offer = |launcher: &mut Launcher, version: &str| {
+            let (base, public) = client::tests::serve(version);
+            let info = launcher.info.as_mut().unwrap();
+            info.client = Some("client.exe".into());
+            (info.client_files, info.client_key) = (Some(base), Some(public));
+            let source = Source::of(info).unwrap();
+            let looked = client::look(&agent, &source, own.path()).unwrap();
+            let game = Some(FileList { build: "X".into(), files: Vec::new() });
+            let lacks =
+                with_client(Some(Lacks::default()), &looked, false, &Progress::default()).unwrap();
+            let (client, refused) = (Some(looked.client), looked.refused);
+            let found = Arc::new(Found { game, client, refused });
+            let _ = launcher.update(Message::Checked(Ok((Arc::clone(&found), lacks))));
+            (found, lacks)
+        };
+        let (found, lacks) = offer(&mut launcher, "2026.12.29");
+        assert!(
+            lacks.client_only && lacks.files == 2 && matches!(launcher.files, Files::Lacking(..))
+        );
+        let client = found.client.as_ref().unwrap();
+        client.fetch(&agent, &Progress::default()).unwrap();
+        let nothing = Lacks::default();
+        let _ = launcher.update(Message::Checked(Ok((Arc::clone(&found), nothing))));
+        assert!(matches!(launcher.files, Files::Ready));
+        assert_eq!(launcher.client_version(), Some("2026.12.29"));
+        assert!(launcher.details().contains("Client: 2026.12.29\n"));
+        press(&mut launcher, "", "client-version");
+
+        let mut game = Game::running("anna");
+        game.client = Some(client.folder.clone());
+        launcher.games.push(game);
+        offer(&mut launcher, "2026.12.30");
+        assert_eq!(press(&mut launcher, "Update", "client-newer"), 1);
+        assert!(matches!(launcher.files, Files::Fetching) && launcher.trouble.is_none());
+        // What another server is named meanwhile is looked for again.
+        launcher.info.as_mut().unwrap().client_key = Some("0".repeat(64));
+        let _ = launcher.update(Message::Checked(Ok((found, nothing))));
+        assert!(matches!(launcher.files, Files::Checking) && launcher.client_version().is_none());
     }
 
     #[test]
@@ -3101,6 +3251,7 @@ pub mod tests {
                 launcher.server.clone().unwrap(),
                 Ok(Box::new(info.clone())),
                 Ok(None),
+                None,
             ));
             let year = seasons::of_the_year(chrono::Utc::now()).key;
             let shown = if shown.is_empty() { year } else { shown };
@@ -3114,7 +3265,7 @@ pub mod tests {
         .unwrap()
         .colours;
         let server = launcher.server.clone().unwrap();
-        let _ = launcher.update(Message::Looked(server, Ok(Box::new(info)), Ok(None)));
+        let _ = launcher.update(Message::Looked(server, Ok(Box::new(info)), Ok(None), None));
         assert!(launcher.theme != plain && launcher.title().contains("Red Hill"));
         launcher.settings_open = false;
         launcher.still = false;
@@ -3281,10 +3432,11 @@ pub mod tests {
         assert!(launcher.ahead.state == State::Getting);
         launcher.settings_open = false;
 
-        let list = Arc::new(FileList { build: "Y".into(), files: Vec::new() });
+        let game = Some(FileList { build: "Y".into(), files: Vec::new() });
         let lacks = Lacks { files: 3, ..Lacks::default() };
         launcher.info.as_mut().unwrap().build = "Y".into();
-        let _ = launcher.update(Message::Checked(Ok((list, lacks))));
+        let found = Arc::new(Found { game, ..Found::default() });
+        let _ = launcher.update(Message::Checked(Ok((found, lacks))));
         assert!(launcher.ahead.state == State::Idle);
         let mut window = iced_test::simulator(view::view(&launcher));
         assert!(window.find("The new version of the game is already downloaded.").is_ok());

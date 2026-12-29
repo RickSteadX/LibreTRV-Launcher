@@ -86,6 +86,7 @@ close = Fermer
 version = Version {version}
 server_version = Version du serveur {version}
 game_build = Build du jeu {build}
+client_version = Client {version}
 files_to_download = {count} fichier à télécharger, {size}.|{count} fichiers à télécharger, {size}.
 language = Langue
 make_the_account_on_the_website = Créez votre compte sur le site qui s'est ouvert, puis saisissez ici son identifiant et son mot de passe.
@@ -405,6 +406,11 @@ who_plays_with_mods = Qui joue avec ce mod ?|Qui joue avec ces {count} mods ?
 
 [discord]
 playing_on = Joue sur {server}
+
+[client]
+its_list_cannot_be_read = La liste du client de ce serveur est illisible.
+is_not_signed = Le client {version} de ce serveur n'est pas signé avec la clé du serveur, donc le launcher ne le prend pas. Prévenez l'admin du serveur.
+could_not_be_looked_for = Le client n'a pas pu être recherché : {why}
 
 [files]
 the_file_list_cannot_be_read = La liste des fichiers est illisible.

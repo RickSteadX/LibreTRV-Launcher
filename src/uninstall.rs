@@ -10,7 +10,7 @@ use rfd::{MessageButtons, MessageDialogResult, MessageLevel};
 
 use crate::files::{self, Made, OWN};
 use crate::settings::{self, Settings};
-use crate::{apart, install, kept, link, moving, one, pc, play};
+use crate::{apart, client, install, kept, link, moving, one, pc, play};
 
 pub const ASKED: &str = "--uninstall";
 
@@ -125,6 +125,10 @@ impl Out<'_> {
             kept::forget(server, "")?;
         }
         self.known.leave(self.home)?;
+        let clients = own.join(client::FOLDER);
+        apart::unlink(&clients).map_err(|error| {
+            t!("uninstall.could_not_be_removed", path = clients.display(), error)
+        })?;
         for file in own_files(own) {
             fs::remove_file(&file).map_err(|error| {
                 t!("uninstall.could_not_be_removed", path = file.display(), error)
@@ -236,6 +240,7 @@ mod tests {
         put(&own, "server-0123456789abcdef.pem", "key");
         put(&own, "Game second.example.org/.libretrv/list.json", "{}");
         put(&own, "Game/.libretrv/list.json", "{}");
+        put(&own, "Clients/0123/2026.12.29/opentrv", "client");
         put(&own, "Game/Trove_x64.exe", "game");
         link::hand_over(&own, "libretrv:pack/amy/hat").unwrap();
 

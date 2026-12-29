@@ -86,6 +86,7 @@ close = 닫기
 version = 버전 {version}
 server_version = 서버 버전 {version}
 game_build = 게임 빌드 {build}
+client_version = 클라이언트 {version}
 files_to_download = 다운로드할 파일 {count}개, {size}.
 language = 언어
 make_the_account_on_the_website = 열린 웹사이트에서 계정을 만든 다음, 그 로그인 이름과 비밀번호를 여기에 입력하세요.
@@ -405,6 +406,11 @@ who_plays_with_mods = 이 모드 {count}개를 누가 사용하나요?
 
 [discord]
 playing_on = {server}에서 플레이 중
+
+[client]
+its_list_cannot_be_read = 이 서버의 클라이언트 목록을 읽을 수 없습니다.
+is_not_signed = 이 서버의 클라이언트 {version}은(는) 서버의 키로 서명되지 않아 런처가 받지 않습니다. 서버 관리자에게 알려 주세요.
+could_not_be_looked_for = 클라이언트를 확인하지 못했습니다: {why}
 
 [files]
 the_file_list_cannot_be_read = 파일 목록을 읽을 수 없습니다.

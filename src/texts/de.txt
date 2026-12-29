@@ -86,6 +86,7 @@ close = Schließen
 version = Version {version}
 server_version = Serverversion {version}
 game_build = Spiel-Build {build}
+client_version = Client {version}
 files_to_download = {count} Datei herunterzuladen, {size}.|{count} Dateien herunterzuladen, {size}.
 language = Sprache
 make_the_account_on_the_website = Erstelle dein Konto auf der Website, die sich geöffnet hat, und gib dann hier Anmeldenamen und Passwort ein.
@@ -405,6 +406,11 @@ who_plays_with_mods = Wer spielt mit diesem Mod?|Wer spielt mit diesen {count} M
 
 [discord]
 playing_on = Spielt auf {server}
+
+[client]
+its_list_cannot_be_read = Die Liste des Clients dieses Servers kann nicht gelesen werden.
+is_not_signed = Der Client {version} dieses Servers ist nicht mit dem Schlüssel des Servers signiert, deshalb nimmt der Launcher ihn nicht. Sag dem Admin des Servers Bescheid.
+could_not_be_looked_for = Nach dem Client konnte nicht gesucht werden: {why}
 
 [files]
 the_file_list_cannot_be_read = Die Dateiliste ist nicht lesbar.

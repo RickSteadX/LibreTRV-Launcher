@@ -86,6 +86,7 @@ close = ปิด
 version = เวอร์ชัน {version}
 server_version = เวอร์ชัน^เซิร์ฟเวอร์ {version}
 game_build = บิลด์^เกม {build}
+client_version = ไคลเอนต์ {version}
 files_to_download = ต้องดาวน์โหลด {count} ไฟล์ {size}
 language = ภาษา
 make_the_account_on_the_website = สร้างบัญชี^บนเว็บไซต์^ที่เปิดขึ้น แล้ว^พิมพ์ชื่อล็อกอิน^และรหัสผ่าน^ที่นี่
@@ -405,6 +406,11 @@ who_plays_with_mods = ใครเล่นด้วย^ม็อด {count} ต
 
 [discord]
 playing_on = กำลังเล่นที่ {server}
+
+[client]
+its_list_cannot_be_read = อ่านรายการไฟล์^ของไคลเอนต์^ของเซิร์ฟเวอร์นี้^ไม่ได้
+is_not_signed = ไคลเอนต์ {version} ของเซิร์ฟเวอร์นี้^ไม่ได้ลงนาม^ด้วยคีย์^ของเซิร์ฟเวอร์ ตัวเปิดเกม^จึงไม่รับ โปรดแจ้ง^แอดมิน^ของเซิร์ฟเวอร์
+could_not_be_looked_for = ค้นหาไคลเอนต์^ไม่ได้: {why}
 
 [files]
 the_file_list_cannot_be_read = อ่านรายการไฟล์ไม่ได้

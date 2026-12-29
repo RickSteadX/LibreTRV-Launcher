@@ -86,6 +86,7 @@ close = 閉じる
 version = バージョン {version}
 server_version = サーバーのバージョン {version}
 game_build = ゲームのビルド {build}
+client_version = クライアント {version}
 files_to_download = ダウンロードするファイルは {count} 個、{size} です。
 language = 言語
 make_the_account_on_the_website = 開いたウェブサイトでアカウントを作成し、そのログイン名とパスワードをここに入力してください。
@@ -405,6 +406,11 @@ who_plays_with_mods = この {count} 個の MOD を使うのは誰ですか？
 
 [discord]
 playing_on = {server} でプレイ中
+
+[client]
+its_list_cannot_be_read = このサーバーのクライアントの一覧を読み取れません。
+is_not_signed = このサーバーのクライアント {version} はサーバーの鍵で署名されていないため、ランチャーは受け取りません。サーバーの管理者に知らせてください。
+could_not_be_looked_for = クライアントを確認できませんでした：{why}
 
 [files]
 the_file_list_cannot_be_read = ファイルの一覧を読み込めません。

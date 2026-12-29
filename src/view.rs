@@ -367,7 +367,7 @@ fn state(app: &Launcher) -> (&'static str, bool, String) {
             if lacks.all {
                 return (t!("view.install"), true, t!("view.to_download", size));
             }
-            if !app.games.is_empty() {
+            if !app.games.is_empty() && !lacks.client_only {
                 let words = t!("view.a_new_version_of_the_game");
                 return (t!("view.update"), true, words.into());
             }
@@ -486,7 +486,11 @@ fn game(app: &Launcher) -> Part<'_> {
     let plays = app.info.as_ref().map(|info| {
         let small = |text| words(text, 12.0, look::INK_2);
         let server = info.version.as_ref().map(|version| t!("view.server_version", version));
-        column![].push(server.map(small)).push(small(t!("view.game_build", build = info.build)))
+        let client = app.client_version().map(|version| t!("view.client_version", version));
+        column![]
+            .push(server.map(small))
+            .push(small(t!("view.game_build", build = info.build)))
+            .push(client.map(small))
     });
     let foot = row![].push(plays).push(space::horizontal());
     let foot = foot.push(link(t!("view.settings"), Message::OpenSettings)).align_y(Alignment::End);
