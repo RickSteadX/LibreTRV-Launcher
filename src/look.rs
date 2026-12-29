@@ -51,41 +51,41 @@ pub struct Colours {
 }
 
 pub const DARK: Colours = Colours {
-    ground: hex(0x1b1b4b),
-    panel: hex(0x25245e),
-    field: hex(0x0d1230),
+    ground: hex(0x0f242b),
+    panel: hex(0x17323b),
+    field: hex(0x0a171d),
     ink: hex(0xffffff),
-    ink_2: hex(0xcfc0f0),
-    line: hex(0x3c3880),
-    edge: hex(0x8f86cc),
-    board: hex(0x4a1fa3),
-    board_hover: hex(0x5f2bc4),
-    lamp: hex(0xffc526),
-    lamp_hover: hex(0xffd95e),
-    lamp_ink: hex(0x0d1230),
-    mark: hex(0xffc526),
-    link: hex(0x7dbbff),
+    ink_2: hex(0xbfd8da),
+    line: hex(0x26505a),
+    edge: hex(0x6ba0a6),
+    board: hex(0x0f5259),
+    board_hover: hex(0x13666d),
+    lamp: hex(0xffc845),
+    lamp_hover: hex(0xffd65c),
+    lamp_ink: hex(0x1c1300),
+    mark: hex(0xffc845),
+    link: hex(0x6fe0d0),
     bad: hex(0xffadbb),
-    lit: hex(0x35207a),
+    lit: hex(0x17464e),
 };
 
 pub const LIGHT: Colours = Colours {
-    ground: hex(0xf4f0fc),
-    panel: hex(0xe9e1f8),
+    ground: hex(0xf2f6f7),
+    panel: hex(0xe2efed),
     field: hex(0xffffff),
-    ink: hex(0x0d1230),
-    ink_2: hex(0x4c4a72),
-    line: hex(0xcdc2ea),
-    edge: hex(0x7d74a8),
-    board: hex(0xdccdfa),
-    board_hover: hex(0xcbb5f7),
-    lamp: hex(0xffc526),
-    lamp_hover: hex(0xffd95e),
-    lamp_ink: hex(0x0d1230),
-    mark: hex(0x7d4600),
-    link: hex(0x4a1fa3),
+    ink: hex(0x0d1f25),
+    ink_2: hex(0x38535a),
+    line: hex(0xbcd6d4),
+    edge: hex(0x4f7a7f),
+    board: hex(0xc3e6e1),
+    board_hover: hex(0xaadad3),
+    lamp: hex(0xffc845),
+    lamp_hover: hex(0xffd65c),
+    lamp_ink: hex(0x1c1300),
+    mark: hex(0x7a4d00),
+    link: hex(0x0a5f63),
     bad: hex(0xa3263f),
-    lit: hex(0xfff3b0),
+    lit: hex(0xfff0b8),
 };
 
 /// What a colour is for; the theme in use says which one that is.
@@ -213,7 +213,7 @@ fn edge(colour: Color, width: f32) -> Border {
 
 /// The edge under the main button. It is no shadow of the button: iced paints a shadow over the
 /// whole button when only a part of the window is drawn again.
-pub const RAISED: Role = |colours| mix(colours.lamp, hex(0x7a2e00), 0.42);
+pub const RAISED: Role = |colours| mix(colours.lamp, hex(0x7a4300), 0.42);
 
 fn pressed(fill: Color, ink: Color, border: Border) -> button::Style {
     button::Style {

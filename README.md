@@ -1,4 +1,9 @@
-<p align="center"><img src="assets/logo.png" alt="LibreTRV" width="640"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lockup-on-dark.svg">
+    <img src="assets/brand/lockup-on-light.svg" alt="LibreTRV" width="460">
+  </picture>
+</p>
 
 # LibreTRV-Launcher
 
