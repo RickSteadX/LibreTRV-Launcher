@@ -2401,10 +2401,12 @@ impl Launcher {
         self.name.clear();
         self.settings.name = signed.name.clone();
         self.save();
+        let mut kept = false;
         if let Some(token) = &signed.token {
             let server = self.server.clone().unwrap_or_default();
             match kept::save(&server, &signed.name, token) {
                 Ok(()) => {
+                    kept = true;
                     self.settings.add_account(&server, &signed.name);
                     let network = token.as_str() == network::MARK;
                     self.settings.set_network(&server, &signed.name, network);
@@ -2413,7 +2415,9 @@ impl Launcher {
                 }
                 Err(why) => self.trouble = Some((Place::Files, why)),
             }
-        } else {
+        }
+        // One that could not be kept is good until the launcher closes.
+        if !kept {
             self.passing.retain(|session| session.signed.name != signed.name);
             self.passing.push(Session { signed: signed.clone(), since: Instant::now() });
         }
@@ -3440,6 +3444,21 @@ pub mod tests {
         assert_eq!(launcher.queue.len(), 2);
         let _ = launcher.update(Message::SignedIn(Err(Refused::Failed("No.".into()))));
         assert!(launcher.queue.is_empty() && !launcher.then_arrange, "it stops the rest");
+    }
+
+    #[test]
+    fn a_sign_in_that_cannot_be_kept_still_plays() {
+        let own = tempfile::tempdir().unwrap();
+        let mut launcher = ready(own.path());
+        // Longer than what Windows keeps, and nowhere to go on Linux.
+        let token = Some(Zeroizing::new("t".repeat(10_000)));
+        launcher.signing_in = true;
+        let signed = SignedIn { token, ..play::signed("nowhere") };
+        let _ = launcher.update(Message::SignedIn(Ok(Box::new(signed))));
+        assert!(launcher.trouble.is_some() && launcher.settings.accounts.is_empty());
+        assert_eq!(launcher.accounts(), ["nowhere"]);
+        let _ = launcher.update(Message::Play("nowhere".into()));
+        assert!(!launcher.asks_name(), "the password is not asked for again");
     }
 
     #[test]
