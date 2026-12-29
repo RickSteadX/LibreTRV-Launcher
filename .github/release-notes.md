@@ -1,12 +1,15 @@
-The launcher for LibreTRV servers. It installs the game, signs you in and starts it. This is a beta version, for 64-bit Windows 10 and 11.
+The launcher for LibreTRV servers. It installs the game, signs you in and starts it. This is a beta version, for 64-bit Windows 10 and 11 and for Linux on x86-64.
 
 ## Install
 
-1. Run `LibreTRV-Launcher.exe`. Windows may warn that it does not know the program, since it is not signed yet: press "More info", then "Run anyway".
+1. On Windows, run `LibreTRV-Launcher.exe`. Windows may warn that it does not know the program, since it is not signed yet: press "More info", then "Run anyway".
+   On Linux, unpack `LibreTRV-Launcher-linux-x86_64.tar.gz` where the launcher is to stay, and run `LibreTRV-Launcher` in it. From then on it is in the menu of applications too.
 2. Press Install. The game takes about 1.6 GB, in a folder of its own that you can change in Settings.
 3. Sign in, or create an account, and press Play.
 
 It needs no admin rights and keeps itself up to date.
+
+On Linux you can play on servers that have a client for it, such as OpenTRV; the original game is for Windows alone. It needs glibc 2.35 or newer and runs on Wayland and X11. To stay signed in, it needs a password store such as GNOME Keyring or KWallet.
 
 ## What it does
 
@@ -22,4 +25,4 @@ It needs no admin rights and keeps itself up to date.
 - **Themes:** dark, light and seasonal
 - **10 languages**
 
-`SHA256SUMS` holds the program's checksum.
+`SHA256SUMS` holds the checksums of both downloads.

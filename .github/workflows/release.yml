@@ -14,24 +14,36 @@ jobs:
   test:
     uses: ./.github/workflows/build.yml
 
-  release:
+  build:
     needs: test
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            file: LibreTRV-Launcher.exe
+            flags: -C target-feature=+crt-static
+          # An old one: the program runs where the C library is as new as here (glibc 2.35).
+          - os: ubuntu-22.04
+            file: LibreTRV-Launcher-linux-x86_64.tar.gz
+            flags: ""
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    permissions:
-      contents: write
-    env:
-      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Check the version
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          if (-not (Select-String -Quiet -SimpleMatch "VERSION: &str = `"$env:TAG`"" src/main.rs)) {
-            throw "src/main.rs is not version $env:TAG"
-          }
+          if ! grep -qF "VERSION: &str = \"$TAG\"" src/main.rs; then
+            echo "src/main.rs is not version $TAG"
+            exit 1
+          fi
 
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal --no-self-update
@@ -41,19 +53,53 @@ jobs:
           LIBRETRV_SERVER: ${{ vars.LIBRETRV_SERVER }}
           LIBRETRV_NETWORK: ${{ vars.LIBRETRV_NETWORK }}
           LIBRETRV_UPDATE_KEY: ${{ vars.LIBRETRV_UPDATE_KEY }}
-          RUSTFLAGS: -C target-feature=+crt-static --remap-path-prefix=${{ github.workspace }}=.
+          RUSTFLAGS: ${{ matrix.flags }} --remap-path-prefix=${{ github.workspace }}=.
         run: cargo build --release --locked
+
+      # A download loses the right to be run, an archive keeps it.
+      - name: Pack
+        env:
+          FILE: ${{ matrix.file }}
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp target/release/LibreTRV-Launcher.exe "$FILE"
+          else
+            mkdir LibreTRV-Launcher
+            cp target/release/LibreTRV-Launcher LibreTRV-Launcher/
+            cp assets/icon.png LibreTRV-Launcher/LibreTRV-Launcher.png
+            tar --owner=0 --group=0 -czf "$FILE" LibreTRV-Launcher
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
 
       # A version that ends in a letter (2026.12.01a) is a prerelease.
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          New-Item -ItemType Directory out | Out-Null
-          Copy-Item target/release/LibreTRV-Launcher.exe out/LibreTRV-Launcher.exe
-          $hash = (Get-FileHash out/LibreTRV-Launcher.exe -Algorithm SHA256).Hash.ToLower()
-          Set-Content -Path out/SHA256SUMS -Value "$hash  LibreTRV-Launcher.exe`n" -NoNewline
-          $kind = @()
-          if ($env:TAG -match '[a-z]$') { $kind = @('--prerelease') }
-          gh release create $env:TAG out/LibreTRV-Launcher.exe out/SHA256SUMS --title "LibreTRV Launcher $env:TAG" --notes-file .github/release-notes.md --verify-tag @kind
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cd out
+          sha256sum LibreTRV-Launcher.exe LibreTRV-Launcher-linux-x86_64.tar.gz > SHA256SUMS
+          kind=()
+          if [[ $TAG =~ [a-z]$ ]]; then kind=(--prerelease); fi
+          gh release create "$TAG" * --title "LibreTRV Launcher $TAG" --notes-file ../.github/release-notes.md --verify-tag "${kind[@]}"

@@ -4,11 +4,11 @@
 
 The launcher for [LibreTRV](https://github.com/RickSteadX/LibreTRV) servers. It installs the game, signs you in and starts it.
 
-It is a beta version. Not affiliated with or endorsed by Gamigo or Trion Worlds.
+It is a beta version, for Windows and Linux. Not affiliated with or endorsed by Gamigo or Trion Worlds.
 
 ## Get it
 
-1. Download the launcher from the [releases](https://github.com/RickSteadX/LibreTRV-Launcher/releases)
+1. Download the launcher from the [releases](https://github.com/RickSteadX/LibreTRV-Launcher/releases): `LibreTRV-Launcher.exe` for Windows, or `LibreTRV-Launcher-linux-x86_64.tar.gz` for Linux, which you unpack where it is to stay
 2. Press Install
 3. Sign in and press Play
 
@@ -28,16 +28,24 @@ It is a beta version. Not affiliated with or endorsed by Gamigo or Trion Worlds.
 - **10 languages**
 - **Private:** your password is never saved
 
+## On Linux
+
+It does the same as on Windows, but it places no windows: neither its own where it was, nor those of several games beside each other. Wayland lets no program do that. Mod files are added with the button there, since they cannot be dropped on the window under Wayland.
+
+- **The game:** servers have to name a client that runs on Linux, such as OpenTRV. The original game is for Windows, and the launcher does not start it here
+- **Staying signed in:** takes a password store with the Secret Service, such as GNOME Keyring or KWallet. Without one you type the password at each start
+- **Where things are:** the game and the settings in `~/.local/share/libretrv-launcher`, the menu's entry in `~/.local/share/applications`. "Remove the launcher" in that entry's own menu removes all of it, and so does `LibreTRV-Launcher --uninstall`. It asks first, for which `zenity` or `kdialog` has to be there
+
 ## Building
 
-```powershell
+```
 cargo build --release
 ```
 
 Written in Rust with [iced](https://iced.rs).
 
 - [Running a server for it](docs/server.md): `launcher.json`, files, banned mods and web links
-- [Building and releasing](docs/building.md): server address, update key and languages
+- [Building and releasing](docs/building.md): server address, what Linux needs, update key and languages
 
 ## Licence
 

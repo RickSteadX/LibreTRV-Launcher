@@ -20,11 +20,14 @@ Every address has to be `https://`, except on your own PC.
 | `POST <login>/launcher/signout` | Forgets the token |
 | `POST <login>/launcher/account/open` | Opens the account page for a login name, password and code. The other addresses under `/launcher/account` take what it gives, and are used only when `launcher.json` has `"account": true` |
 | `GET <files>/builds/<build>.json` | The build's files: path, size and SHA-256 |
-| `GET <files>/builds/launcher.json` | Optional: the newest launcher as a list of one file, its version as the build, with a `signature` |
+| `GET <files>/builds/launcher.json` | Optional: the newest launcher for Windows as a list of one file, its version as the build, with a `signature` |
+| `GET <files>/builds/launcher-linux-x86_64.json` | Optional: the same for Linux. Its `signature` is over [a line of its own](building.md) |
 | `GET <files>/objects/<first 2 digits>/<SHA-256>` | One file; it takes ranges, so a stopped download goes on where it was |
 | `GET <files>/objects/<first 2 digits>/<SHA-256>.packed` | The same file compressed with gzip, asked for when the build's list gives its size as `packed`. Without it the launcher takes the file itself |
 
 LibreTRV's `trvd` answers the first four. The host of the files is a plain web server with these files on it; [New Dawn](https://github.com/AallynReed)'s `trv-cdn` makes them.
+
+An optional `client` in `launcher.json` is the program of the game's folder that starts the game, by its name on Windows: `"client": "opentrv.exe"`. Without it the launcher starts `Trove_x64.exe`. On Linux it starts the same name without `.exe`, `opentrv`, from the game's folder or else from beside the launcher's own program. So a server with players on both hands out both files, and one without a `client` cannot be played on from Linux, which the launcher says. The arguments are the same on both: pairs of `-C` and a setting, such as `[Auth] ServerAddress = https://login.example.org`.
 
 An optional `api` in `launcher.json` is the `https://` address that `/api/v1/` of the server's public API follows: `"api": "https://trv.example.org"`. Without it there is no Home tab.
 
