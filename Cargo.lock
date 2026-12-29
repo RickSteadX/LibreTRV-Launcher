@@ -2186,7 +2186,7 @@ dependencies = [
 
 [[package]]
 name = "libretrv-launcher"
-version = "2026.12.30-beta"
+version = "2026.12.31-beta"
 dependencies = [
  "arboard",
  "btt-core",

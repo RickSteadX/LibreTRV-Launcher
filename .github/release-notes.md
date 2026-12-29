@@ -7,7 +7,7 @@ The launcher for LibreTRV servers. It installs the game, signs you in and starts
 2. Press Install. The game takes about 1.6 GB, in a folder of its own that you can change in Settings.
 3. Sign in, or create an account, and press Play.
 
-It needs no admin rights and keeps itself up to date.
+It needs no admin rights. This version does not update itself yet: newer ones are on the releases page, and running one replaces the launcher that is installed.
 
 On Linux you can play on servers that have a client for it, such as OpenTRV; the original game is for Windows alone. It needs glibc 2.35 or newer and runs on Wayland and X11. To stay signed in, it needs a password store such as GNOME Keyring or KWallet.
 
