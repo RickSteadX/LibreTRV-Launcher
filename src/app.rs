@@ -31,8 +31,8 @@ use crate::settings::{self, Settings, Shade, TextSize};
 use crate::shots::{self, Shots};
 use crate::texts::{self, Language};
 use crate::{
-    VERSION, apart, bug, home, kept, keys, link, look, moving, network, one, pc, servers, share,
-    update, view,
+    VERSION, apart, bug, home, install, kept, keys, link, look, moving, network, one, pc, servers,
+    share, update, view,
 };
 
 /// A sign-in is good for 12 hours on the server; the launcher asks again a little before.

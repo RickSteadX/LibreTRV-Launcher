@@ -16,6 +16,7 @@ use winreg::RegKey;
 use winreg::enums::HKEY_CURRENT_USER;
 
 use crate::app;
+use crate::install;
 use crate::keys;
 use crate::look::{self, strong, words};
 use crate::mods::Variant;
