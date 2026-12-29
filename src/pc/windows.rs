@@ -464,6 +464,13 @@ pub fn sweep(exe: &Path) {
     }
 }
 
+/// Where Glyph and Steam put the game unless told otherwise.
+pub fn game_places() -> Vec<PathBuf> {
+    let programs = std::env::var_os("ProgramFiles(x86)").map(PathBuf::from);
+    let below = ["Glyph/Games/Trove/Live", "Steam/steamapps/common/Trove/Games/Trove/Live"];
+    programs.iter().flat_map(|programs| below.map(|below| programs.join(below))).collect()
+}
+
 /// The program that starts the game, by the name that the server gives it; the game's own without
 /// one.
 pub fn client(named: Option<&str>, _server: &str) -> Result<String, String> {

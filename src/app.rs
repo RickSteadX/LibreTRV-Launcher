@@ -275,6 +275,10 @@ struct Away {
 
 pub struct Launcher {
     pub agent: Agent,
+    /// The server hands out no files, and the folder has no game yet: the player says where it is.
+    pub no_game: bool,
+    /// The version of the player's own game when it is another than the server's.
+    pub other_version: Option<String>,
     own: PathBuf,
     log: Log,
     pub settings: Settings,
@@ -431,6 +435,8 @@ impl Launcher {
             asked: Instant::now(),
             banners: VecDeque::new(),
             files: Files::Unknown,
+            no_game: false,
+            other_version: None,
             client: None,
             progress: Arc::default(),
             ahead: Ahead::default(),
@@ -841,11 +847,13 @@ impl Launcher {
         }
         let folder = self.folder();
         let (base, source) = (info.files.clone(), Source::of(info));
+        self.no_game = base.is_none() && !folder.join(play::EXE).is_file();
+        let version = play::version_of(&folder).filter(|_| base.is_none());
+        self.other_version = version.filter(|version| *version != info.build);
         if base.is_none() {
-            if !folder.join(play::EXE).is_file() {
+            if self.no_game {
                 self.files = Files::Unknown;
-                let why = t!("app.this_server_does_not_hand_out");
-                return self.fail(Place::Files, why.into());
+                return Task::none();
             }
             if source.is_none() {
                 self.files = Files::Ready;
@@ -1492,6 +1500,10 @@ impl Launcher {
                 self.progress.stop.store(true, Ordering::Relaxed);
                 Task::none()
             }
+            Files::Unknown if self.no_game => {
+                self.trouble = None;
+                Task::done(Message::ChooseFolder)
+            }
             Files::Unknown => {
                 self.trouble = None;
                 self.check(false)
@@ -1993,7 +2005,9 @@ impl Launcher {
                 return iced::clipboard::write(self.details());
             }
             Message::ChooseFolder => {
-                let start = self.folder();
+                let known = || pc::game_places().into_iter().find(|place| place.is_dir());
+                let known = self.no_game.then(known).flatten();
+                let start = known.unwrap_or_else(|| self.folder());
                 return work(move || {
                     let picker = rfd::FileDialog::new().set_directory(start);
                     Message::Folder(picker.pick_folder())
@@ -2161,6 +2175,14 @@ impl Launcher {
                     && hands_out
                 {
                     return self.fail(Place::Files, why);
+                }
+                match play::game_in(&folder) {
+                    Some(folder) if !hands_out => return self.take_folder(folder),
+                    None if !hands_out && !moving::has_game(&self.folder()) => {
+                        let why = t!("app.no_trove_in_that_folder", exe = play::EXE);
+                        return self.fail(Place::Files, why);
+                    }
+                    _ => {}
                 }
                 if self.settings.is_taken(&self.own, &folder) {
                     let why = t!("app.another_servers_game_is_there_choose");
@@ -3231,6 +3253,38 @@ pub mod tests {
         assert_eq!(launcher.folder(), to);
         assert_eq!(Settings::load(own.path()).folder, Some(to));
         assert!(!from.exists() && launcher.trouble.is_none());
+    }
+
+    #[test]
+    fn a_player_shows_where_the_own_game_is() {
+        let own = tempfile::tempdir().unwrap();
+        let mut launcher = ready(own.path());
+        signed_in(&mut launcher, "anna");
+        std::fs::remove_file(own.path().join("Game").join(play::EXE)).unwrap();
+        let _ = launcher.check(false);
+        assert!(launcher.no_game && launcher.trouble.is_none());
+        assert_eq!(press(&mut launcher, "Choose the game's folder", "no-game"), 1);
+
+        let empty = own.path().join("empty");
+        std::fs::create_dir(&empty).unwrap();
+        let _ = launcher.update(Message::Folder(Some(empty)));
+        assert!(launcher.no_game && launcher.trouble.is_some());
+
+        // Steam's own copy, by the folder that Steam shows.
+        let steam = own.path().join("steamapps/common/Trove");
+        let live = steam.join("Games/Trove/Live");
+        std::fs::create_dir_all(&live).unwrap();
+        std::fs::write(live.join(play::EXE), "").unwrap();
+        std::fs::write(live.join("manifest.txt"), "version STABLE-1-A-2\r\nx\r\n").unwrap();
+        let _ = launcher.update(Message::Folder(Some(steam)));
+        assert_eq!(launcher.folder(), live);
+        assert!(!launcher.no_game && launcher.trouble.is_none());
+        assert!(matches!(launcher.files, Files::Ready));
+        assert_eq!(launcher.other_version.as_deref(), Some("STABLE-1-A-2"));
+        press(&mut launcher, "", "other-version");
+        std::fs::write(live.join("manifest.txt"), "version X\n").unwrap();
+        let _ = launcher.check(false);
+        assert_eq!(launcher.other_version, None);
     }
 
     #[test]

@@ -18,6 +18,25 @@ use crate::texts::language;
 
 /// The game's own program, by which a folder with a game is known on every system.
 pub const EXE: &str = "Trove_x64.exe";
+
+/// Where the game is below the folders that players take for its own: Glyph's, Steam's.
+const BELOW: [&str; 5] = ["", "Live", "Trove/Live", "Games/Trove/Live", "Trove/Games/Trove/Live"];
+
+/// The game's folder in or below `folder`.
+pub fn game_in(folder: &Path) -> Option<PathBuf> {
+    let places =
+        BELOW.iter().map(|below| if below.is_empty() { folder.into() } else { folder.join(below) });
+    places.into_iter().find(|place: &PathBuf| place.join(EXE).is_file())
+}
+
+/// The version of the game that Glyph or Steam put in `folder`: `STABLE-103-475-A-340518`.
+pub fn version_of(folder: &Path) -> Option<String> {
+    let text = fs::read(folder.join("manifest.txt")).ok()?;
+    let line = text.split(|byte| *byte == b'\n').next()?;
+    let version = str::from_utf8(line).ok()?.trim().strip_prefix("version ")?;
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
+    (version.len() <= 60 && version.chars().all(plain)).then(|| version.to_owned())
+}
 const CHANNEL: &str = "131";
 const TICKET_MAX: u64 = 16 * 1024;
 /// The header of a refusal that asks for the account's code: `app` or `email`.

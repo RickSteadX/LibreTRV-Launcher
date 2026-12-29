@@ -568,6 +568,17 @@ pub fn swap(exe: &Path, new: &Path) -> io::Result<()> {
 /// Nothing of a replaced program is left.
 pub fn sweep(_exe: &Path) {}
 
+/// Where Steam puts the game unless told otherwise.
+pub fn game_places() -> Vec<PathBuf> {
+    let below = ["", ".var/app/com.valvesoftware.Steam/"];
+    let place = "/.local/share/Steam/steamapps/common/Trove/Games/Trove/Live";
+    let place = place.trim_start_matches('/');
+    dirs::home_dir()
+        .iter()
+        .flat_map(|home| below.map(|below| home.join(below).join(place)))
+        .collect()
+}
+
 /// The program that starts the game, by the name that the server gives it, which is that for
 /// Windows. A server without one has the original game alone.
 pub fn client(named: Option<&str>, server: &str) -> Result<String, String> {

@@ -357,6 +357,10 @@ fn state(app: &Launcher) -> (&'static str, bool, String) {
         return (t!("view.try_again"), true, String::new());
     }
     match &app.files {
+        Files::Unknown if app.no_game => {
+            let why = t!("view.this_server_does_not_hand_out");
+            (t!("view.choose_the_games_folder"), true, why.into())
+        }
         Files::Unknown => (t!("view.check_again"), true, String::new()),
         Files::Checking => (t!("view.stop"), true, t!("view.checking_the_games_files").into()),
         Files::Lacking(_, lacks) => {
@@ -461,6 +465,10 @@ fn game(app: &Launcher) -> Part<'_> {
     }
     if !under.is_empty() {
         side = side.push(words(under, 15.0, look::INK_2));
+    }
+    if let (Some(its), Some(info)) = (&app.other_version, &app.info) {
+        let words_ = t!("view.your_game_is_another_version", its, ours = info.build);
+        side = side.push(words(words_, 14.0, look::MARK));
     }
     if app.signing_up && app.asks_name() {
         side = side.push(words(t!("view.make_the_account_on_the_website"), 14.0, look::MARK));
