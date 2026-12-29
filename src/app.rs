@@ -32,8 +32,8 @@ use crate::settings::{self, Settings, Shade, TextSize};
 use crate::shots::{self, Shots};
 use crate::texts::{self, Language};
 use crate::{
-    VERSION, apart, bug, home, install, kept, keys, link, look, moving, network, one, pc, servers,
-    share, update, view,
+    VERSION, apart, bug, hidden, home, install, kept, keys, link, look, moving, network, one, pc,
+    servers, share, update, view,
 };
 
 /// A sign-in is good for 12 hours on the server; the launcher asks again a little before.
@@ -99,6 +99,8 @@ fn least_size(text: TextSize) -> Size {
 #[derive(Clone)]
 pub enum Message {
     ServerTyped(String),
+    SourceTyped(String),
+    SetSource,
     Connect,
     LeaveServer,
     /// Opens the server at this address.
@@ -294,6 +296,9 @@ pub struct Launcher {
     pub light: bool,
     pub server: Option<String>,
     pub typed_server: String,
+    pub typed_source: String,
+    /// The address of the files that this launcher was built with ([`hidden`]).
+    built_in: Option<String>,
     /// The window asks for the address of one more server.
     pub adding_server: bool,
     /// The servers that are not open, by address.
@@ -426,6 +431,8 @@ impl Launcher {
             agent: server::agent(),
             server,
             typed_server: String::new(),
+            typed_source: String::new(),
+            built_in: hidden::files(),
             adding_server: false,
             away,
             info: None,
@@ -686,6 +693,39 @@ impl Launcher {
         Ok(game)
     }
 
+    /// Where the game's files come from: the player's own address, the server's, or the one built
+    /// in, which leaves a game alone that the player had. The launcher's updates come from the
+    /// server's alone.
+    pub fn source(&self) -> Option<String> {
+        let built_in = || self.built_in.clone().filter(|_| files::is_ours(&self.folder()));
+        self.named_source().or_else(built_in)
+    }
+
+    /// The address that the player or the server names.
+    fn named_source(&self) -> Option<String> {
+        let own = self.server.as_ref().and_then(|server| self.settings.sources.get(server));
+        own.or(self.info.as_ref()?.files.as_ref()).cloned()
+    }
+
+    fn set_source(&mut self) -> Task<Message> {
+        let Some(server) = self.server.clone().filter(|_| !self.busy() && self.games.is_empty())
+        else {
+            return Task::none();
+        };
+        if self.typed_source.trim().is_empty() {
+            self.settings.sources.remove(&server);
+        } else {
+            match server::address(&self.typed_source) {
+                Ok(address) => self.settings.sources.insert(server, address),
+                Err(why) => return self.fail(Place::Files, why),
+            };
+        }
+        self.close_settings();
+        self.trouble = None;
+        self.save();
+        self.check(false)
+    }
+
     pub fn busy(&self) -> bool {
         matches!(self.files, Files::Checking | Files::Fetching | Files::Moving)
     }
@@ -846,7 +886,7 @@ impl Launcher {
             return self.fail(Place::Files, why);
         }
         let folder = self.folder();
-        let (base, source) = (info.files.clone(), Source::of(info));
+        let (base, source) = (self.source(), Source::of(info));
         self.no_game = base.is_none() && !folder.join(play::EXE).is_file();
         let version = play::version_of(&folder).filter(|_| base.is_none());
         self.other_version = version.filter(|version| *version != info.build);
@@ -912,8 +952,7 @@ impl Launcher {
 
     fn fetch(&mut self, found: Arc<Found>) -> Task<Message> {
         let folder = self.folder();
-        let base = self.info.as_ref().and_then(|info| info.files.clone());
-        let base = base.filter(|_| found.game.is_some());
+        let base = self.source().filter(|_| found.game.is_some());
         if base.is_some()
             && let Err(why) = settings::may_hold_game(&folder)
         {
@@ -1234,7 +1273,7 @@ impl Launcher {
     fn next_build(&self) -> Option<ahead::Job> {
         let info = self.info.as_ref().filter(|_| matches!(self.files, Files::Ready))?;
         let build = info.next_build.clone().filter(|build| *build != info.build)?;
-        Some(ahead::Job { base: info.files.clone()?, folder: self.folder(), build })
+        Some(ahead::Job { base: self.source()?, folder: self.folder(), build })
     }
 
     /// Downloads the next build while no game runs and nothing else is under way.
@@ -1763,6 +1802,8 @@ impl Launcher {
     fn act(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::ServerTyped(typed) => self.typed_server = typed,
+            Message::SourceTyped(typed) => self.typed_source = typed,
+            Message::SetSource => return self.set_source(),
             Message::Connect => match server::address(&self.typed_server) {
                 Ok(address) => {
                     let known = self.settings.servers();
@@ -1994,6 +2035,8 @@ impl Launcher {
             }
             Message::Mods(message) => return self.mods.update(message),
             Message::OpenSettings => {
+                let own = self.server.as_ref().and_then(|one| self.settings.sources.get(one));
+                self.typed_source = own.cloned().unwrap_or_default();
                 self.settings_open = true;
                 return keys::let_go();
             }
@@ -2146,6 +2189,13 @@ impl Launcher {
                 if why == files::STOPPED {
                     return Task::none();
                 }
+                // The address built in does not have the game of every server.
+                if self.named_source().is_none() && why == server::not_there() {
+                    self.no_game = !self.folder().join(play::EXE).is_file();
+                    if self.no_game {
+                        return Task::none();
+                    }
+                }
                 return self.fail(Place::Files, why);
             }
             Message::Fetched(Ok(())) => {
@@ -2169,20 +2219,20 @@ impl Launcher {
             }
             Message::Folder(None) => {}
             Message::Folder(Some(folder)) => {
-                // A server that hands out no files plays from a game that is there.
-                let hands_out = self.info.as_ref().is_some_and(|info| info.files.is_some());
+                // Without an address that is named, a game that is there is played as it is.
+                let named = self.named_source().is_some();
+                if let Some(game) = play::game_in(&folder).filter(|_| !named) {
+                    return self.take_folder(game);
+                }
+                let hands_out = named || (self.built_in.is_some() && !self.no_game);
                 if let Err(why) = settings::may_hold_game(&folder)
                     && hands_out
                 {
                     return self.fail(Place::Files, why);
                 }
-                match play::game_in(&folder) {
-                    Some(folder) if !hands_out => return self.take_folder(folder),
-                    None if !hands_out && !moving::has_game(&self.folder()) => {
-                        let why = t!("app.no_trove_in_that_folder", exe = play::EXE);
-                        return self.fail(Place::Files, why);
-                    }
-                    _ => {}
+                if !hands_out && !moving::has_game(&self.folder()) {
+                    let why = t!("app.no_trove_in_that_folder", exe = play::EXE);
+                    return self.fail(Place::Files, why);
                 }
                 if self.settings.is_taken(&self.own, &folder) {
                     let why = t!("app.another_servers_game_is_there_choose");
@@ -3285,6 +3335,75 @@ pub mod tests {
         std::fs::write(live.join("manifest.txt"), "version X\n").unwrap();
         let _ = launcher.check(false);
         assert_eq!(launcher.other_version, None);
+    }
+
+    #[test]
+    fn a_player_gets_the_game_from_an_address_of_their_own() {
+        let own = tempfile::tempdir().unwrap();
+        let mut launcher = ready(own.path());
+        signed_in(&mut launcher, "anna");
+        std::fs::remove_file(own.path().join("Game").join(play::EXE)).unwrap();
+        let server = launcher.server.clone().unwrap();
+        let _ = launcher.check(false);
+        assert!(launcher.no_game && launcher.source().is_none());
+
+        let _ = launcher.update(Message::OpenSettings);
+        let _ = launcher.update(Message::SourceTyped("http://files.example.org".into()));
+        let _ = launcher.update(Message::SetSource);
+        assert!(launcher.trouble.is_some() && launcher.settings.sources.is_empty());
+        let _ = launcher.update(Message::SourceTyped("files.example.org/game/".into()));
+        assert_eq!(press(&mut launcher, "Use this address", "source"), 1);
+        assert_eq!(launcher.source().as_deref(), Some("https://files.example.org/game"));
+        assert!(matches!(launcher.files, Files::Checking));
+        assert!(!launcher.no_game && !launcher.settings_open && launcher.trouble.is_none());
+        let kept = Settings::load(own.path()).sources;
+        assert_eq!(kept.get(&server), launcher.source().as_ref());
+
+        // It goes before the server's own, but never for the launcher itself.
+        launcher.info.as_mut().unwrap().files = Some("https://example.org/files".into());
+        assert_eq!(launcher.source().as_deref(), Some("https://files.example.org/game"));
+
+        launcher.files = Files::Unknown;
+        let _ = launcher.update(Message::OpenSettings);
+        assert_eq!(launcher.typed_source, "https://files.example.org/game");
+        let _ = launcher.update(Message::SourceTyped(" ".into()));
+        let _ = launcher.update(Message::SetSource);
+        assert_eq!(launcher.source().as_deref(), Some("https://example.org/files"));
+        assert!(Settings::load(own.path()).sources.is_empty());
+    }
+
+    #[test]
+    fn an_address_built_in_serves_where_none_is_named() {
+        let own = tempfile::tempdir().unwrap();
+        let mut launcher = ready(own.path());
+        signed_in(&mut launcher, "anna");
+        launcher.built_in = Some("https://hidden.example.org".into());
+        assert_eq!(launcher.source(), None, "a game that the player had stays as it is");
+        std::fs::remove_file(own.path().join("Game").join(play::EXE)).unwrap();
+        assert_eq!(launcher.source(), launcher.built_in);
+        let _ = launcher.check(false);
+        assert!(!launcher.no_game && matches!(launcher.files, Files::Checking));
+
+        // It does not have this server's build.
+        let _ = launcher.update(Message::Checked(Err(server::not_there())));
+        assert!(launcher.no_game && launcher.trouble.is_none());
+        let empty = own.path().join("empty");
+        std::fs::create_dir(&empty).unwrap();
+        let _ = launcher.update(Message::Folder(Some(empty)));
+        assert!(launcher.trouble.is_some());
+
+        let steam = own.path().join("steamapps/common/Trove/Games/Trove/Live");
+        std::fs::create_dir_all(&steam).unwrap();
+        std::fs::write(steam.join(play::EXE), "").unwrap();
+        let _ = launcher.update(Message::Folder(Some(steam.clone())));
+        assert!(launcher.folder() == steam && launcher.source().is_none());
+        assert!(matches!(launcher.files, Files::Ready));
+
+        // The player's and the server's go before it, and nothing shows it.
+        launcher.info.as_mut().unwrap().files = Some("https://example.org/files".into());
+        assert_eq!(launcher.source().as_deref(), Some("https://example.org/files"));
+        let _ = launcher.update(Message::OpenSettings);
+        assert!(launcher.typed_source.is_empty() && !launcher.details().contains("hidden"));
     }
 
     #[test]

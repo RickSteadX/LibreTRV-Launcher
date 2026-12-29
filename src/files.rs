@@ -269,6 +269,13 @@ pub fn is_foreign(folder: &Path) -> bool {
     own.join(FOREIGN).exists() || (game && !own.exists())
 }
 
+/// Whether `folder` is free for the launcher's game: it has none yet, or the one that the launcher
+/// put there, and never one that the player had.
+pub fn is_ours(folder: &Path) -> bool {
+    let fetched = fetched_file(folder).exists() && !folder.join(OWN).join(FOREIGN).exists();
+    fetched || !folder.join(crate::play::EXE).is_file()
+}
+
 /// Fetches `file` to `to`.
 pub fn one(agent: &Agent, base: &str, file: &FileEntry, to: &Path) -> Result<(), String> {
     download(agent, base, file, to, &Progress::default())

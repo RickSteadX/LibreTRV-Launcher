@@ -34,6 +34,8 @@ pub struct Settings {
     pub current: Option<String>,
     /// What the servers call themselves, by address.
     pub names: BTreeMap<String, String>,
+    /// Where the player gets the game from instead of the server's own address, by server.
+    pub sources: BTreeMap<String, String>,
     /// The name of the last sign-in. The password is never kept.
     pub name: String,
     /// The accounts whose sign-in is kept.
@@ -186,6 +188,7 @@ impl Default for Settings {
             added: Vec::new(),
             current: None,
             names: BTreeMap::new(),
+            sources: BTreeMap::new(),
             name: String::new(),
             accounts: Vec::new(),
             own_mods: Vec::new(),
@@ -304,6 +307,7 @@ impl Settings {
         self.bugs.retain(|sent| sent.server != address);
         self.added.retain(|one| one.address != address);
         self.names.remove(address);
+        self.sources.remove(address);
         self.current.take_if(|current| current == address);
     }
 

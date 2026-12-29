@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ureq::Agent;
 
 use crate::rules::Rules;
-use crate::{discord, update};
+use crate::{discord, hidden, update};
 
 const INFO_MAX: u64 = 1024 * 1024;
 const PICTURE_MAX: u64 = 8 * 1024 * 1024;
@@ -266,7 +266,12 @@ fn listed(bytes: &[u8]) -> Option<Vec<String>> {
 
 pub fn get(agent: &Agent, url: &str, most: u64) -> Result<Vec<u8>, String> {
     let found = found(agent, url, most)?;
-    found.ok_or_else(|| t!("server.the_server_answered_with_error", status = 404))
+    found.ok_or_else(not_there)
+}
+
+/// What [`get`] says when nothing is at the address.
+pub fn not_there() -> String {
+    t!("server.the_server_answered_with_error", status = 404)
 }
 
 /// What is at `url`, none when nothing is there.
@@ -288,7 +293,9 @@ pub fn unreachable(error: &ureq::Error) -> String {
         Io(_) | Timeout(_) | HostNotFound | ConnectionFailed => {
             t!("server.the_server_cannot_be_reached_check").to_owned()
         }
-        other => t!("server.the_server_cannot_be_reached", other),
+        other => {
+            t!("server.the_server_cannot_be_reached", other = hidden::clean(&other.to_string()))
+        }
     }
 }
 

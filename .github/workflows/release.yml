@@ -53,6 +53,7 @@ jobs:
           LIBRETRV_SERVER: ${{ vars.LIBRETRV_SERVER }}
           LIBRETRV_NETWORK: ${{ vars.LIBRETRV_NETWORK }}
           LIBRETRV_UPDATE_KEY: ${{ vars.LIBRETRV_UPDATE_KEY }}
+          LIBRETRV_FILES: ${{ secrets.LIBRETRV_FILES }}
           RUSTFLAGS: ${{ matrix.flags }} --remap-path-prefix=${{ github.workspace }}=.
         run: cargo build --release --locked
 

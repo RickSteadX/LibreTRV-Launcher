@@ -13,6 +13,7 @@ mod bug;
 mod client;
 mod discord;
 mod files;
+mod hidden;
 mod home;
 mod install;
 mod kept;
@@ -20,6 +21,7 @@ mod keys;
 mod link;
 mod log;
 mod look;
+mod mix;
 mod mods;
 mod mods_view;
 mod moving;
@@ -40,7 +42,7 @@ mod uninstall;
 mod update;
 mod view;
 
-pub const VERSION: &str = "2026.12.29b";
+pub const VERSION: &str = "2026.12.30b";
 
 fn main() -> iced::Result {
     log_panics();

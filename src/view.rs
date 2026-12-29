@@ -556,6 +556,28 @@ fn languages(app: &Launcher) -> Part<'_> {
     column![words(t!("view.language"), 13.0, look::INK_2), all].spacing(4).into()
 }
 
+/// Where the game is downloaded from, for a player who has another place than the server's.
+fn source(app: &Launcher, free: bool) -> Part<'_> {
+    let hint = app.info.as_ref().and_then(|info| info.files.as_deref());
+    let field = text_input(hint.unwrap_or("https://files.example.org"), &app.typed_source)
+        .id("source")
+        .on_input(Message::SourceTyped)
+        .on_submit(Message::SetSource)
+        .padding([9, 12])
+        .size(15)
+        .style(look::field)
+        .font(look::font())
+        .width(Length::Fill);
+    let set = plain(t!("view.use_this_address"), free.then_some(Message::SetSource));
+    column![
+        words(t!("view.download_the_game_from"), 13.0, look::INK_2),
+        row![field, set].spacing(10),
+        words(t!("view.empty_takes_the_usual_address"), 13.0, look::INK_2),
+    ]
+    .spacing(4)
+    .into()
+}
+
 fn settings(app: &Launcher) -> Part<'_> {
     let free = !app.busy() && app.games.is_empty();
     let choose = plain(t!("view.choose_another_folder"), free.then_some(Message::ChooseFolder));
@@ -583,6 +605,7 @@ fn settings(app: &Launcher) -> Part<'_> {
         ],
         folder,
     ]
+    .push(app.info.is_some().then(|| source(app, free)))
     .push(trouble(app, Place::Files))
     .push(choice(t!("view.colours"), app.settings.shade, &shades, Message::Shade))
     .push(choice(t!("view.text_size"), app.settings.text, &sizes, Message::Text))
@@ -608,8 +631,7 @@ fn settings(app: &Launcher) -> Part<'_> {
         .text_size(15)
         .style(look::check)
         .font(look::font());
-    let files = app.info.as_ref().is_some_and(|info| info.files.is_some());
-    parts = parts.push(files.then(|| reach(ahead, true)));
+    parts = parts.push(app.source().is_some().then(|| reach(ahead, true)));
     let pings = checkbox(!app.settings.no_ping)
         .label(t!("servers.show_the_ping"))
         .on_toggle(Message::Pings)
