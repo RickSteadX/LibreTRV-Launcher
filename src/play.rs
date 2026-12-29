@@ -470,6 +470,7 @@ mod tests {
             banner_link: None,
             sign_up: None,
             join: None,
+            make_account: None,
             network: None,
             api: None,
             account: false,

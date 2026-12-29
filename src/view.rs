@@ -308,13 +308,11 @@ fn sign_in(app: &Launcher) -> Part<'_> {
     if app.asks_code == Some(true) {
         buttons = buttons.push(link(t!("view.send_another_code"), Message::MailAgain));
     }
-    let sign_up = app.info.as_ref().and_then(|info| info.sign_up.clone());
-    if let Some(page) = sign_up.filter(|_| app.asks_code.is_none()) {
-        let here = app.info.as_ref().is_some_and(|info| info.join.is_some());
-        let press = match here {
-            true => Message::Network(network::Message::Open(network::Step::Server)),
-            false => Message::SignUp(page),
-        };
+    let sign_up = app.info.as_ref().and_then(|info| match info.makes_accounts() {
+        true => Some(Message::Network(network::Message::Open(network::Step::Server))),
+        false => info.sign_up.clone().map(Message::SignUp),
+    });
+    if let Some(press) = sign_up.filter(|_| app.asks_code.is_none()) {
         buttons = buttons.push(link(t!("view.create_an_account"), press));
     }
     if app.asks_code.is_some() {

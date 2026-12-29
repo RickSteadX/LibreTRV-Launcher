@@ -16,6 +16,7 @@ Every address has to be `https://`, except on your own PC.
 |---|---|
 | `GET <server>/launcher.json` | The server's name, its login and game addresses, its game build, and where the files, banner and notice are. The banner is a picture, or a JSON list of up to 10 picture addresses that take turns. An optional `theme` is one of `winter`, `spring`, `summer`, `autumn`, `renewus`, `lunar`, `hearts`, `qubeslick`, `bunfest`, `splendid`, `sunfest`, `shadowseve`, `turkeytopia` and `snowfest`; without it the launcher takes the season of the year |
 | `POST <login>/launcher/signin` | The game's ticket for a login name and password, and a token when the sign-in is kept |
+| `POST <login>/launcher/register` | Makes an account from `login`, `password` and, for an invite, `code`, and answers `{"waits": false}`, or `true` when an admin has to let it in first. It is used only when `launcher.json` has a `make_account`: `"open"`, or `"invite"` when it takes a code. A refusal has `error`, a sentence, `field`, which is `login`, `password` or `code`, and may have a `why` that the launcher knows in every language: `username-rule`, `username-taken`, `password-length` or `wrong-code` |
 | `POST <login>/launcher/resume` | A new ticket for that token |
 | `POST <login>/launcher/signout` | Forgets the token |
 | `POST <login>/launcher/account/open` | Opens the account page for a login name, password and code. The other addresses under `/launcher/account` take what it gives, and are used only when `launcher.json` has `"account": true` |

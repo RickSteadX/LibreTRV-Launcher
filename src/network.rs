@@ -322,7 +322,7 @@ fn connect(agent: &Agent, info: &ServerInfo, form: &[(&str, &str)]) -> Result<Re
     }
 }
 
-/// Asks the server for an account of its own, and proves the address with the code it mails.
+/// Asks the server for an account of its own, and proves the address with the code that one mails.
 fn join(
     agent: &Agent,
     info: &ServerInfo,
@@ -344,12 +344,16 @@ fn join(
         Some("password" | "password2") => Some(Field::Password),
         Some("email") => Some(Field::Email),
         Some("name") => Some(Field::Name),
-        Some("code") if what == "join" => Some(Field::Invite),
-        Some("code") => Some(Field::Code),
+        Some("code") if what == "join/code" => Some(Field::Code),
+        Some("code") => Some(Field::Invite),
         _ => None,
     };
     let over = what == "join/code" && field != Some(Field::Code);
-    let why = look::short(said["error"].as_str().unwrap_or_default(), 300);
+    let error = said["error"].as_str().unwrap_or_default();
+    let why = match said["why"].as_str() {
+        Some(why) => told(why, error),
+        None => look::short(error, 300),
+    };
     Err(Trouble { why, field, over, code: false })
 }
 
@@ -358,12 +362,27 @@ pub fn tag() -> &'static str {
     texts::language().tag()
 }
 
+/// What the server's own form takes besides a login name and a password.
+#[derive(Clone, Copy, Default)]
+struct Asks {
+    invite: bool,
+    /// An In-Game Name, and an address to which it mails a code.
+    mail: bool,
+}
+
+impl Asks {
+    fn of(info: Option<&ServerInfo>) -> Self {
+        let invite = info.is_some_and(ServerInfo::wants_invite);
+        Self { invite, mail: info.is_none_or(|info| info.join.is_some()) }
+    }
+}
+
 impl Page {
     fn text(&self, field: Field) -> &str {
         &self.typed[field as usize]
     }
 
-    fn fields(&self, invite_only: bool) -> Vec<Field> {
+    fn fields(&self, asks: Asks) -> Vec<Field> {
         match self.step {
             Some(Step::SignIn) => vec![Field::User, Field::Password],
             Some(Step::Join) => vec![Field::User, Field::Email, Field::Password],
@@ -371,8 +390,11 @@ impl Page {
             Some(Step::Forgot) => vec![Field::User],
             Some(Step::ForgotCode) => vec![Field::Code, Field::Password],
             Some(Step::Server) => {
-                let mut all = vec![Field::Login, Field::Name, Field::Email, Field::Password];
-                all.extend(invite_only.then_some(Field::Invite));
+                let mut all = match asks.mail {
+                    true => vec![Field::Login, Field::Name, Field::Email, Field::Password],
+                    false => vec![Field::Login, Field::Password],
+                };
+                all.extend(asks.invite.then_some(Field::Invite));
                 all
             }
             Some(Step::Choose) if self.new == Some(true) => vec![Field::Invite],
@@ -382,8 +404,8 @@ impl Page {
         }
     }
 
-    fn is_full(&self, invite_only: bool) -> bool {
-        self.fields(invite_only).iter().all(|field| !self.text(*field).trim().is_empty())
+    fn is_full(&self, asks: Asks) -> bool {
+        self.fields(asks).iter().all(|field| !self.text(*field).trim().is_empty())
     }
 
     fn close(&mut self) {
@@ -406,7 +428,7 @@ impl Page {
         (self.step, self.working, self.shown) = (Some(step), false, false);
         (self.trouble, self.said, self.asks_code) = (None, None, false);
         self.asked += 1;
-        let first = self.fields(false).first().copied();
+        let first = self.fields(Asks::default()).first().copied();
         first.map_or_else(keys::let_go, |field| operation::focus(field.id()))
     }
 
@@ -422,8 +444,8 @@ impl Page {
     }
 
     fn submit(&mut self, agent: &Agent, info: Option<&ServerInfo>) -> Task<app::Message> {
-        let invite_only = info.is_some_and(ServerInfo::wants_invite);
-        let Some(step) = self.step.filter(|_| !self.working && self.is_full(invite_only)) else {
+        let asks = Asks::of(info);
+        let Some(step) = self.step.filter(|_| !self.working && self.is_full(asks)) else {
             return Task::none();
         };
         let agent = agent.clone();
@@ -481,6 +503,11 @@ impl Page {
             [Field::Email, Field::Code, Field::Login, Field::Name, Field::Invite].map(typed);
         let (wait, claim) = (self.wait.clone(), self.claim.clone());
         match step {
+            Step::Server if !Asks::of(Some(&info)).mail => self.ask(move || {
+                let form = [("login", login.as_str()), ("password", &password), ("code", &invite)];
+                let said = join(&agent, &info, "register", &form)?;
+                Ok(Reply::Made(said["waits"] == true))
+            }),
             Step::Server => self.ask(move || {
                 let form = [
                     ("login", login.as_str()),
@@ -798,7 +825,7 @@ pub fn view(app: &Launcher, step: Step) -> Part<'_> {
     let page = &app.network;
     let info = app.info.as_ref();
     let name = look::short(info.map_or(look::OURS, |info| &info.name), 40);
-    let invite_only = info.is_some_and(ServerInfo::wants_invite);
+    let asks = Asks::of(info);
     let to = page.text(Field::Email).trim();
     let (title, about, does) = match step {
         Step::SignIn => (
@@ -837,7 +864,10 @@ pub fn view(app: &Launcher, step: Step) -> Part<'_> {
         Step::Server => (
             t!("network.account_on", name),
             t!("network.goes_to_them_alone", name),
-            t!("network.send_me_a_code"),
+            match asks.mail {
+                true => t!("network.send_me_a_code"),
+                false => t!("network.create_the_account"),
+            },
         ),
         Step::Waits => {
             (t!("network.account_on", name), t!("network.an_admin_lets_you_in").to_owned(), "")
@@ -866,7 +896,7 @@ pub fn view(app: &Launcher, step: Step) -> Part<'_> {
         }
         (None, said) => said.map(|said| words(said, 14.0, look::INK)),
     };
-    let fields = page.fields(invite_only);
+    let fields = page.fields(asks);
     let shows = fields.contains(&Field::Password);
     let mut form = Column::new().spacing(10);
     if step == Step::Choose {
@@ -888,7 +918,7 @@ pub fn view(app: &Launcher, step: Step) -> Part<'_> {
             .font(look::font());
         reach(tick, true)
     });
-    let may = !page.working && page.is_full(invite_only);
+    let may = !page.working && page.is_full(asks);
     let label = if page.working { t!("account_view.working") } else { does };
     let go = match step {
         Step::Account | Step::Waits => None,
@@ -970,7 +1000,7 @@ mod tests {
         assert!(launcher.offers_network());
         press(&mut launcher, "Create a Network account", "network-offer.png");
         typed(&mut launcher, Field::User, "someone");
-        assert!(!launcher.network.is_full(false), "it takes an address");
+        assert!(!launcher.network.is_full(Asks::of(None)), "it takes an address");
         typed(&mut launcher, Field::Email, "someone@example.org");
         typed(&mut launcher, Field::Password, "correct horse");
         press(&mut launcher, "Email me a code", "network-join.png");
@@ -996,14 +1026,14 @@ mod tests {
         launcher.signing_in = true;
         let _ = launcher.update(send(Message::Entered(server.clone(), Err(new))));
         assert_eq!(launcher.network.step, Some(Step::Choose));
-        assert!(!launcher.network.is_full(false), "it takes an invite");
+        assert!(!launcher.network.is_full(Asks::of(None)), "it takes an invite");
         press(&mut launcher, "I have an account here", "network-choose.png");
         typed(&mut launcher, Field::Login, "anna");
         typed(&mut launcher, Field::Password, "old horse 1");
         press(&mut launcher, "Use this account", "network-own.png");
         let why = Trouble { code: true, ..Trouble::plain("Type the code from your app.") };
         tell(&mut launcher, Err(why));
-        assert_eq!(launcher.network.fields(false), [Field::Code]);
+        assert_eq!(launcher.network.fields(Asks::of(None)), [Field::Code]);
         assert_eq!(launcher.network.text(Field::Password), "old horse 1");
         press(&mut launcher, "", "network-own-code.png");
 
@@ -1102,7 +1132,8 @@ mod tests {
         ] {
             typed(&mut launcher, field, text);
         }
-        assert!(!launcher.network.is_full(true) && launcher.network.is_full(false));
+        let full = |invite| launcher.network.is_full(Asks { invite, mail: true });
+        assert!(!full(true) && full(false));
         press(&mut launcher, "", "network-server.png");
         keys::tests::each_look(|shade, size, look| {
             let _ = launcher.update(app::Message::Shade(shade));
@@ -1120,6 +1151,73 @@ mod tests {
         tell(&mut launcher, Ok(Reply::Made(true)));
         press(&mut launcher, "Close", "network-waits.png");
         assert_eq!(launcher.network.step, None);
+    }
+
+    #[test]
+    fn a_server_without_mail_takes_a_name_and_a_password() {
+        let own = tempfile::tempdir().unwrap();
+        let mut launcher = joining(own.path());
+        let listens = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let login = format!("http://{}", listens.local_addr().unwrap());
+        let info = launcher.info.as_mut().unwrap();
+        (info.network, info.join, info.sign_up, info.login) = (None, None, None, login);
+        info.make_account = Some("invite".into());
+        press(&mut launcher, "Create an account", "network-plain-form");
+        assert_eq!(launcher.network.step, Some(Step::Server));
+        for (field, text) in [(Field::Login, "anna"), (Field::Password, "correct horse")] {
+            typed(&mut launcher, field, text);
+        }
+        assert!(!launcher.network.is_full(Asks::of(launcher.info.as_ref())));
+        typed(&mut launcher, Field::Invite, "ABCD-EFGH");
+        press(&mut launcher, "", "network-plain");
+        launcher.info.as_mut().unwrap().make_account = Some("open".into());
+        press(&mut launcher, "", "network-plain-open");
+
+        let info = launcher.info.clone().unwrap();
+        let ask = |status: &'static str, body: &'static str| {
+            let server = listens.try_clone().unwrap();
+            let served = std::thread::spawn(move || {
+                use std::io::{BufRead, BufReader, Read, Write};
+                let (stream, _) = server.accept().unwrap();
+                let mut read = BufReader::new(stream);
+                let (mut head, mut long) = (String::new(), 0);
+                loop {
+                    let mut line = String::new();
+                    read.read_line(&mut line).unwrap();
+                    if let Some(size) = line.to_lowercase().strip_prefix("content-length:") {
+                        long = size.trim().parse().unwrap();
+                    }
+                    if line == "\r\n" {
+                        break;
+                    }
+                    head += &line;
+                }
+                let mut form = vec![0; long];
+                read.read_exact(&mut form).unwrap();
+                let size = body.len();
+                let answer = format!(
+                    "HTTP/1.1 {status}\r\ncontent-length: {size}\r\nconnection: close\r\n\r\n{body}"
+                );
+                read.get_mut().write_all(answer.as_bytes()).unwrap();
+                (head.lines().next().unwrap().to_owned(), String::from_utf8(form).unwrap())
+            });
+            let form = [("login", "anna"), ("password", "correct horse"), ("code", "")];
+            let said = join(&launcher.agent, &info, "register", &form);
+            (said, served.join().unwrap())
+        };
+        let (said, (line, form)) = ask("200 OK", r#"{"waits":false}"#);
+        assert_eq!(said.ok().unwrap()["waits"], false);
+        assert_eq!(line, "POST /launcher/register HTTP/1.1");
+        assert!(form.starts_with("login=anna&password=correct"), "{form}");
+        let taken =
+            r#"{"field":"login","why":"username-taken","error":"The login name is taken."}"#;
+        let trouble = ask("400 Bad Request", taken).0.err().unwrap();
+        assert_eq!((trouble.field, trouble.over), (Some(Field::Login), false));
+        assert_eq!(trouble.why, t!("network.username_taken"));
+        let spent = r#"{"field":"code","why":null,"error":"Sign-up needs an invite code."}"#;
+        let trouble = ask("400 Bad Request", spent).0.err().unwrap();
+        assert_eq!(trouble.field, Some(Field::Invite));
+        assert_eq!(trouble.why, "Sign-up needs an invite code.");
     }
 
     #[test]

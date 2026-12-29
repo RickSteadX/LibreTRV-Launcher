@@ -47,6 +47,9 @@ pub struct ServerInfo {
     /// `open` or `invite` when an account can be made in the launcher too.
     #[serde(default)]
     pub join: Option<String>,
+    /// The same for a server that mails no code: a login name and a password are enough.
+    #[serde(default)]
+    pub make_account: Option<String>,
     /// The Network whose accounts the server takes.
     #[serde(default)]
     pub network: Option<String>,
@@ -173,7 +176,12 @@ fn colours<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Colours>, D::Err
 impl ServerInfo {
     /// Whether an account is made for an invite code alone.
     pub fn wants_invite(&self) -> bool {
-        self.join.as_deref() == Some("invite")
+        self.join.as_ref().or(self.make_account.as_ref()).is_some_and(|how| how == "invite")
+    }
+
+    /// Whether an account can be made in the launcher.
+    pub fn makes_accounts(&self) -> bool {
+        self.join.is_some() || self.make_account.is_some()
     }
 
     /// Refuses values that would reach the game's command line as more than one setting, and
@@ -324,6 +332,7 @@ mod tests {
             banner_link: None,
             sign_up: None,
             join: None,
+            make_account: None,
             network: None,
             api: None,
             account: false,
