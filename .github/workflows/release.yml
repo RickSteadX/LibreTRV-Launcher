@@ -1,5 +1,5 @@
 # Pushing a version's tag builds the launcher and publishes it. The repository variable
-# LIBRETRV_SERVER is the server it opens with; without it, the launcher asks for one. The variable
+# or secret LIBRETRV_SERVER is the server it opens with; without it, the launcher asks for one. The variable
 # LIBRETRV_UPDATE_KEY is the public key of its updates; without it, the launcher takes none.
 name: Release
 
@@ -50,7 +50,7 @@ jobs:
 
       - name: Build
         env:
-          LIBRETRV_SERVER: ${{ vars.LIBRETRV_SERVER }}
+          LIBRETRV_SERVER: ${{ vars.LIBRETRV_SERVER || secrets.LIBRETRV_SERVER }}
           LIBRETRV_NETWORK: ${{ vars.LIBRETRV_NETWORK }}
           LIBRETRV_UPDATE_KEY: ${{ vars.LIBRETRV_UPDATE_KEY }}
           LIBRETRV_FILES: ${{ secrets.LIBRETRV_FILES }}
