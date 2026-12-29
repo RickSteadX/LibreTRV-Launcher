@@ -3,14 +3,17 @@
 //! `t!("view.play")` is a text, `t!("view.ready_as", name = label)` one with its `{name}` filled
 //! in, and `many!(count, "mods_view.updates", count)` the form for that many of the ones that `|`
 //! parts. `^` in Thai, which has no spaces between words, is where a line may break.
+//!
+//! The texts under `[unix]` stand in the place of others on every system but Windows:
+//! `view.as_windows = As the system`.
 
 use std::collections::HashMap;
 use std::fmt::Display;
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Deserializer, Serialize};
-use winreg::RegKey;
-use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+
+use crate::pc;
 
 macro_rules! t {
     ($key:literal) => { $crate::texts::plain($key) };
@@ -94,16 +97,9 @@ impl Language {
         }
     }
 
-    /// The font of Windows that draws it as its readers expect.
+    /// The font of the system that draws it as its readers expect.
     pub fn font(self) -> &'static str {
-        match self {
-            Russian => "Segoe UI",
-            Japanese => "Yu Gothic UI",
-            Korean => "Malgun Gothic",
-            Thai => "Leelawadee UI",
-            Chinese => "Microsoft YaHei UI",
-            _ => LATIN,
-        }
+        pc::font(self)
     }
 
     fn file(self) -> &'static str {
@@ -140,8 +136,8 @@ impl Language {
         }
     }
 
-    /// The language of a Windows tag such as `pt-BR`; one that is not here reads English.
-    fn of_tag(tag: &str) -> Self {
+    /// The language of a tag such as `pt-BR`; one that is not here reads English.
+    pub fn of_tag(tag: &str) -> Self {
         match tag.split('-').next().unwrap_or_default().to_lowercase().as_str() {
             "de" => German,
             "es" => Spanish,
@@ -155,38 +151,6 @@ impl Language {
             _ => English,
         }
     }
-
-    /// The same for a Windows language number, whose low ten bits are the language.
-    fn of_number(number: u32) -> Self {
-        match number & 0x3ff {
-            0x04 => Chinese,
-            0x07 => German,
-            0x0a => Spanish,
-            0x0c => French,
-            0x11 => Japanese,
-            0x12 => Korean,
-            0x16 => Portuguese,
-            0x19 => Russian,
-            0x1e => Thai,
-            _ => English,
-        }
-    }
-
-    /// The language that Windows shows itself in: the one its user chose, or else the one it was
-    /// installed with.
-    pub fn of_windows() -> Self {
-        let chosen = RegKey::predef(HKEY_CURRENT_USER)
-            .open_subkey(r"Control Panel\Desktop")
-            .and_then(|key| key.get_value::<Vec<String>, _>("PreferredUILanguages"));
-        if let Some(tag) = chosen.ok().as_ref().and_then(|tags| tags.first()) {
-            return Self::of_tag(tag);
-        }
-        let first = RegKey::predef(HKEY_LOCAL_MACHINE)
-            .open_subkey(r"SYSTEM\CurrentControlSet\Control\Nls\Language")
-            .and_then(|key| key.get_value::<String, _>("InstallLanguage"));
-        let number = first.ok().and_then(|number| u32::from_str_radix(&number, 16).ok());
-        number.map_or(English, Self::of_number)
-    }
 }
 
 /// A language as the settings have it; none when this launcher does not know it.
@@ -197,7 +161,18 @@ pub fn known<'de, D: Deserializer<'de>>(given: D) -> Result<Option<Language>, D:
 
 type Texts = HashMap<String, &'static str>;
 
+const UNIX: &str = "unix";
+
 fn read(language: Language) -> Texts {
+    let mut texts = lines(language, false);
+    if cfg!(unix) {
+        texts.extend(lines(language, true));
+    }
+    texts
+}
+
+/// The texts of `language`: those under `[unix]`, or all others.
+fn lines(language: Language, unix: bool) -> Texts {
     let mut section = "";
     let mut texts = Texts::new();
     for line in language.file().lines() {
@@ -208,7 +183,11 @@ fn read(language: Language) -> Texts {
                 Thai => String::leak(text.replace('^', "\u{200b}")),
                 _ => text,
             };
-            texts.insert(format!("{section}.{key}"), text);
+            match (section, unix) {
+                (UNIX, true) => texts.insert(key.to_owned(), text),
+                (UNIX, false) | (_, true) => None,
+                (_, false) => texts.insert(format!("{section}.{key}"), text),
+            };
         }
     }
     texts
@@ -254,9 +233,9 @@ mod now {
 
 pub use now::{language, speak};
 
-/// Speaks `picked`, or as Windows does.
+/// Speaks `picked`, or as the system does.
 pub fn pick(picked: Option<Language>) {
-    speak(picked.unwrap_or_else(Language::of_windows));
+    speak(picked.unwrap_or_else(pc::language));
 }
 
 pub fn plain(key: &str) -> &'static str {
@@ -288,6 +267,7 @@ pub fn filled(text: &str, with: &[(&str, &dyn Display)]) -> String {
 mod tests {
     use std::collections::{BTreeMap, BTreeSet};
     use std::fs;
+    use std::path::{Path, PathBuf};
 
     use super::*;
 
@@ -296,15 +276,24 @@ mod tests {
         parts.map(|part| part.split_once('}').expect("a { without }").0).collect()
     }
 
-    /// The keys that the code asks for, and whether for a form.
-    fn asked() -> BTreeMap<String, bool> {
-        let mut asked = BTreeMap::new();
-        for file in fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src")).unwrap() {
-            let path = file.unwrap().path();
-            if path.extension().is_none_or(|end| end != "rs") || path.ends_with("texts.rs") {
-                continue;
-            }
+    /// The code but this file, by its path in `src`.
+    fn code() -> Vec<(PathBuf, String)> {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let folders = [src.join("pc"), src.clone()].map(|folder| fs::read_dir(folder).unwrap());
+        let files = folders.into_iter().flatten().map(|file| file.unwrap().path());
+        let files = files.filter(|path| path.extension().is_some_and(|end| end == "rs"));
+        let files = files.filter(|path| !path.ends_with("texts.rs"));
+        let read = |path: PathBuf| {
             let code = fs::read_to_string(&path).unwrap();
+            (path.strip_prefix(&src).unwrap().to_owned(), code)
+        };
+        files.map(read).collect()
+    }
+
+    /// The keys that `code` asks for, and whether for a form.
+    fn asked(code: &[(PathBuf, String)]) -> BTreeMap<String, bool> {
+        let mut asked = BTreeMap::new();
+        for (_, code) in code {
             for (at, _) in code.match_indices("t!(").chain(code.match_indices("many!(")) {
                 let before = code[..at].chars().next_back();
                 if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
@@ -321,8 +310,8 @@ mod tests {
 
     #[test]
     fn every_language_has_every_text() {
-        let asked = asked();
-        let english = read(English);
+        let asked = asked(&code());
+        let english = lines(English, false);
         let known: BTreeSet<&String> = english.keys().collect();
         let missing: Vec<_> = asked.keys().filter(|key| !known.contains(key)).collect();
         assert!(missing.is_empty(), "asked for, but there is no text: {missing:?}");
@@ -331,9 +320,8 @@ mod tests {
         let mut wrong = Vec::new();
         for language in ALL {
             let file = language.file();
-            let texts = read(language);
-            let lines = file.lines().filter(|line| line.contains(" = ")).count();
-            if lines != texts.len() {
+            let count = file.lines().filter(|line| line.contains(" = ")).count();
+            if count != lines(language, false).len() + lines(language, true).len() {
                 wrong.push(format!("{language:?}: a key is there twice"));
             }
             for line in file.lines().filter(|line| !line.is_empty() && !line.starts_with('[')) {
@@ -344,34 +332,76 @@ mod tests {
             if file.contains(['\u{2013}', '\u{2014}', '\r', '\t']) {
                 wrong.push(format!("{language:?}: a character that is not used"));
             }
-            for (key, given) in &english {
-                let Some(text) = texts.get(key) else {
-                    wrong.push(format!("{language:?} lacks {key}"));
-                    continue;
-                };
-                let forms: Vec<&str> = text.split('|').collect();
-                let most = if asked[key] { (0..200).map(|n| language.form(n)).max() } else { None };
-                if forms.len() != most.map_or(1, |most| most + 1) {
-                    wrong.push(format!("{language:?}: {key} has {} forms", forms.len()));
-                }
-                // The form for one may leave out how many there are.
-                let full = names(given);
-                let least = |at: usize| !(asked[key] && at == 0 && language != Russian);
-                for (at, form) in forms.iter().enumerate() {
-                    let mut has = names(form);
-                    if !least(at) && forms.len() > 1 && full.contains("count") {
-                        has.insert("count");
-                    }
-                    if has != full {
-                        wrong.push(format!("{language:?}: {key} fills in {has:?}, not {full:?}"));
-                    }
-                }
-            }
-            for key in texts.keys().filter(|key| !english.contains_key(*key)) {
-                wrong.push(format!("{language:?}: {key} is not in English"));
+            for unix in [false, true] {
+                compare(
+                    language,
+                    &lines(English, unix),
+                    &lines(language, unix),
+                    &asked,
+                    &mut wrong,
+                );
             }
         }
+        for key in lines(English, true).keys().filter(|key| !english.contains_key(*key)) {
+            wrong.push(format!("{key} stands in the place of nothing"));
+        }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    fn compare(
+        language: Language,
+        english: &Texts,
+        texts: &Texts,
+        asked: &BTreeMap<String, bool>,
+        wrong: &mut Vec<String>,
+    ) {
+        for (key, given) in english {
+            let Some(text) = texts.get(key) else {
+                wrong.push(format!("{language:?} lacks {key}"));
+                continue;
+            };
+            let is_form = asked.get(key).copied().unwrap_or_default();
+            let forms: Vec<&str> = text.split('|').collect();
+            let most = if is_form { (0..200).map(|n| language.form(n)).max() } else { None };
+            if forms.len() != most.map_or(1, |most| most + 1) {
+                wrong.push(format!("{language:?}: {key} has {} forms", forms.len()));
+            }
+            // The form for one may leave out how many there are.
+            let full = names(given);
+            let least = |at: usize| !(is_form && at == 0 && language != Russian);
+            for (at, form) in forms.iter().enumerate() {
+                let mut has = names(form);
+                if !least(at) && forms.len() > 1 && full.contains("count") {
+                    has.insert("count");
+                }
+                if has != full {
+                    wrong.push(format!("{language:?}: {key} fills in {has:?}, not {full:?}"));
+                }
+            }
+        }
+        for key in texts.keys().filter(|key| !english.contains_key(*key)) {
+            wrong.push(format!("{language:?}: {key} is not in English"));
+        }
+    }
+
+    #[test]
+    fn linux_reads_nothing_of_windows() {
+        let mut code = code();
+        code.retain(|(path, _)| path != Path::new("pc/windows.rs"));
+        let mut asked = asked(&code);
+        // The first says what a server has; there is no other copy of the launcher to say the second.
+        for fine in ["play.only_for_windows", "uninstall.remove_the_launcher_in_windows_settings"] {
+            assert!(asked.remove(fine).is_some(), "{fine}");
+        }
+        for language in ALL {
+            let mut texts = lines(language, false);
+            texts.extend(lines(language, true));
+            for key in asked.keys() {
+                let text = texts[key];
+                let wrong = ["Windows", "PowerShell", "Explorer", "\\"];
+                assert!(!wrong.iter().any(|word| text.contains(word)), "{language:?}: {key}");
+            }
+        }
     }
 
     #[test]
@@ -390,7 +420,7 @@ mod tests {
     }
 
     #[test]
-    fn it_speaks_as_windows() {
+    fn it_speaks_as_the_system() {
         for (tag, language) in [
             ("en-US", English),
             ("pt-BR", Portuguese),
@@ -400,9 +430,6 @@ mod tests {
             ("", English),
         ] {
             assert_eq!(Language::of_tag(tag), language, "{tag}");
-        }
-        for (number, language) in [(0x0409, English), (0x0816, Portuguese), (0x0413, English)] {
-            assert_eq!(Language::of_number(number), language, "{number:x}");
         }
     }
 }

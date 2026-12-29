@@ -44,9 +44,10 @@ pub const VERSION: &str = "2026.12.03b";
 fn main() -> iced::Result {
     log_panics();
     let own = settings::own_folder();
+    pc::shut(&own);
     texts::pick(settings::language(&own));
     // First, so that nothing in a link counts as another argument.
-    let link = link::asked(std::env::args_os().skip(1));
+    let link = link::asked(pc::arguments());
     if let Some(link) = &link {
         if let Err(error) = link::hand_over(&own, link) {
             log::Log::new(&own).error(&format!("The link was not handed over: {error}"), &[]);
@@ -65,8 +66,7 @@ fn main() -> iced::Result {
         Ok(None) => return Ok(()),
         Err(why) => {
             log::Log::new(&own).error(&why, &[]);
-            let told = rfd::MessageDialog::new().set_title(install::TITLE).set_description(why);
-            told.set_level(rfd::MessageLevel::Error).show();
+            pc::tell(rfd::MessageLevel::Error, &why);
             return Ok(());
         }
     };

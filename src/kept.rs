@@ -1,10 +1,12 @@
-//! The token of a kept sign-in, in Windows' Credential Manager: encrypted for the Windows user,
-//! one per account.
+//! The token of a kept sign-in, one per account, where the system keeps secrets for its user:
+//! Windows' Credential Manager, or the Secret Service on Linux. Without that no sign-in is kept.
 
 use std::sync::{Mutex, PoisonError};
 
-use keyring::{Entry, Error};
+use keyring::Error;
 use zeroize::Zeroizing;
+
+use crate::pc::{self, Entry};
 
 const SERVICE: &str = "LibreTRV-Launcher";
 
@@ -16,7 +18,7 @@ fn with<T>(
 ) -> Result<T, Error> {
     static ONE: Mutex<()> = Mutex::new(());
     let _alone = ONE.lock().unwrap_or_else(PoisonError::into_inner);
-    job(Entry::new(SERVICE, format!("{server} {name}").trim_end())?)
+    job(pc::entry(SERVICE, format!("{server} {name}").trim_end())?)
 }
 
 pub fn load(server: &str, name: &str) -> Option<Zeroizing<String>> {
@@ -26,7 +28,10 @@ pub fn load(server: &str, name: &str) -> Option<Zeroizing<String>> {
 
 pub fn save(server: &str, name: &str, token: &str) -> Result<(), String> {
     let saved = with(server, name, |entry| entry.set_password(token));
-    saved.map_err(|error| t!("kept.windows_could_not_keep_the_sign", error))
+    saved.map_err(|error| match error {
+        Error::NoDefaultStore => t!("kept.there_is_no_store").to_owned(),
+        error => t!("kept.windows_could_not_keep_the_sign", error),
+    })
 }
 
 /// Moves the one sign-in that older launchers kept for a server to its account, `name`.
@@ -38,7 +43,7 @@ pub fn adopt(server: &str, name: &str) -> bool {
 
 pub fn forget(server: &str, name: &str) -> Result<(), String> {
     match with(server, name, |entry| entry.delete_credential()) {
-        Ok(()) | Err(Error::NoEntry) => Ok(()),
+        Ok(()) | Err(Error::NoEntry | Error::NoDefaultStore) => Ok(()),
         Err(error) => Err(t!("kept.windows_could_not_forget_the_sign", error)),
     }
 }

@@ -427,6 +427,7 @@ the_shortcuts_could_not_be_removed = Не удалось убрать ярлык
 [kept]
 windows_could_not_keep_the_sign = Windows не смогла сохранить вход: {error}.
 windows_could_not_forget_the_sign = Windows не смогла забыть вход: {error}.
+there_is_no_store = Вход не сохранён: здесь не работает хранилище паролей (Secret Service), например GNOME Keyring или KWallet. В следующий раз пароль придётся ввести снова.
 
 [look]
 gb = {size} ГБ
@@ -459,6 +460,8 @@ the_server_refused_the_sign_in = Сервер отказал во входе.
 the_server_could_not_sign_you = Сервер не смог выполнить вход. Попробуйте позже.
 is_missing_in = Нет {exe} в {folder}.
 the_game_could_not_be_started = Не удалось запустить игру: {error}.
+only_for_windows = На {server} есть только исходная игра, а её программа работает в Windows. В {system} её не запустить.
+is_in_neither = {exe} нет ни в {folder}, ни рядом с лаунчером.
 
 [profiles]
 the_profiles_cannot_be_read = Не удаётся прочитать профили: {error}.
@@ -565,11 +568,13 @@ the_game_in_could_not_be = Не удалось удалить игру в {folde
 what_the_launcher_did_not_put = То, что в {folder} поместил не лаунчер, осталось.
 could_not_be_removed = Не удалось удалить {path}: {error}.
 windows_list_of_apps_could_not = Не удалось изменить список приложений Windows: {error}.
+remove_the_launcher = Удалить лаунчер
 
 [update]
 the_update_is_not_signed_by = Обновление не подписано создателями лаунчера.
 the_launcher_could_not_update_to = Лаунчер не смог обновиться до {version}. {why}
 its_folder_cannot_be_written = Не удаётся писать в его папку: {error}.
+there_is_a_newer_one = Есть лаунчер новее, {version}, но этот не может заменить себя в {folder}. Возьмите новый там же, где взяли этот.
 
 [seasons]
 winter = Зима
@@ -745,3 +750,18 @@ manage = Управлять на сайте
 the_password_is_changed = Пароль изменён. Войдите с новым.
 an_admin_lets_you_in = Аккаунт создан. Чтобы вы могли играть, вас должен впустить администратор.
 opens_this_account = Эту страницу открывает ваш аккаунт сети.
+
+[unix]
+view.as_windows = Как в системе
+mods.older_copies = {count} старая копия перемещена в папку mods/disabled.|{count} старые копии перемещены в папку mods/disabled.|{count} старых копий перемещено в папку mods/disabled.
+mods_view.no_mods_yet_find_some_under = Модов ещё нет. Найдите их в Mods hub или Trovesaurus или нажмите "Добавить файлы".
+files.cannot_be_written_close_the_game = Не удаётся записать {path}. Проверьте, что вам можно писать в эту папку, и попробуйте снова.
+install.the_launcher_is_not_among_windows = Лаунчера нет в меню приложений: {error}.
+kept.windows_could_not_keep_the_sign = Хранилище паролей не смогло сохранить вход: {error}.
+kept.windows_could_not_forget_the_sign = Хранилище паролей не смогло забыть вход: {error}.
+moving.windows_does_not_let_the_games = Не удалось перенести папку игры: вам нельзя туда писать. Проверьте права на обе папки и попробуйте снова.
+shots.explorer_did_not_start = Не удалось открыть: {error}.
+shots.windows_does_not_say_where_your = Ваша домашняя папка неизвестна, поэтому скриншоты искать негде.
+uninstall.windows_list_of_apps_could_not = Не удалось убрать лаунчер из меню приложений: {error}.
+link.links_do_not_open = Ссылки libretrv: не открывают лаунчер: {error}.
+bug.only_this_is_sent = Отправляются только ваш текст в том виде, как вы его написали, и то, что показано ниже. Имена для входа, ваше имя пользователя и секретные данные удаляются из журнала.

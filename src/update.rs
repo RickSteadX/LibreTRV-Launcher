@@ -1,5 +1,6 @@
 //! The launcher's own updates, from the host of the game files: `builds/launcher.json` lists the
-//! newest launcher the way a build lists its files, and names its version as the build. Its
+//! newest launcher the way a build lists its files, and names its version as the build. The launcher
+//! for another system than Windows has a list of its own ([`pc::kind`]). Its
 //! `signature` is by the key whose public half this launcher was built with, so that whoever holds
 //! the host cannot hand out a program of their own.
 
@@ -9,8 +10,8 @@ use std::path::{Path, PathBuf};
 use ed25519_dalek::{Signature, VerifyingKey};
 use ureq::Agent;
 
-use crate::VERSION;
 use crate::files::{self, Newest};
+use crate::{VERSION, pc};
 
 /// The launcher that an update started is given this, and does not look for another.
 const UPDATED: &str = "--updated";
@@ -47,10 +48,14 @@ pub fn run(agent: &Agent, base: &str) -> Result<Option<PathBuf>, String> {
     let Some(newest) = find(agent, base)? else { return Ok(None) };
     let (version, file) = (&newest.version, &newest.file);
     let failed = |why: String| failed(version, &why);
-    let exe = std::env::current_exe().map_err(|error| failed(error.to_string()))?;
+    let exe = pc::exe().map_err(|error| failed(error.to_string()))?;
+    if !pc::may_replace(&exe) {
+        let folder = exe.parent().unwrap_or(&exe).display();
+        return Err(t!("update.there_is_a_newer_one", version, folder));
+    }
     let new = exe.with_extension(format!("new{}", std::process::id()));
     let done = files::one(agent, base, file, &new).and_then(|()| {
-        swap(&exe, &new).map_err(|error| t!("update.its_folder_cannot_be_written", error))
+        pc::swap(&exe, &new).map_err(|error| t!("update.its_folder_cannot_be_written", error))
     });
     if done.is_err() {
         let _ = fs::remove_file(&new);
@@ -59,10 +64,15 @@ pub fn run(agent: &Agent, base: &str) -> Result<Option<PathBuf>, String> {
 }
 
 /// Whether `newest` is signed with the private half of `key`. What is signed is
-/// `LibreTRV-Launcher <version> <size> <sha256>`.
+/// `LibreTRV-Launcher <version> <size> <sha256>`, with [`pc::kind`] after the name, so that nobody
+/// can hand out the launcher of another system.
 fn signed(key: &str, newest: &Newest) -> bool {
+    signed_as(&pc::kind(), key, newest)
+}
+
+fn signed_as(kind: &str, key: &str, newest: &Newest) -> bool {
     let (file, version) = (&newest.file, &newest.version);
-    let text = format!("LibreTRV-Launcher {version} {} {}", file.size, file.sha256);
+    let text = format!("LibreTRV-Launcher{kind} {version} {} {}", file.size, file.sha256);
     let key = bytes(key).and_then(|key| VerifyingKey::from_bytes(&key).ok());
     let signature = bytes(&newest.signature).map(|bytes| Signature::from_bytes(&bytes));
     key.zip(signature).is_some_and(|(key, by)| key.verify_strict(text.as_bytes(), &by).is_ok())
@@ -89,28 +99,11 @@ pub fn start(exe: &Path) -> std::io::Result<()> {
     std::process::Command::new(exe).arg(UPDATED).spawn().map(drop)
 }
 
-/// Removes the launchers that updates replaced. One that still runs stays until the next start.
+/// Removes the launchers that updates replaced.
 pub fn sweep() {
-    let Ok(exe) = std::env::current_exe() else { return };
-    for old in (0..OLD_MAX).map(|n| old_name(&exe, n)) {
-        let _ = fs::remove_file(old);
+    if let Ok(exe) = pc::exe() {
+        pc::sweep(&exe);
     }
-}
-
-const OLD_MAX: u32 = 10;
-
-fn old_name(exe: &Path, n: u32) -> PathBuf {
-    exe.with_extension(format!("old{n}"))
-}
-
-/// Windows lets a running program be renamed, though not replaced.
-pub fn swap(exe: &Path, new: &Path) -> std::io::Result<()> {
-    let free = (0..OLD_MAX).map(|n| old_name(exe, n)).find(|old| !old.exists());
-    let old = free.unwrap_or_else(|| old_name(exe, 0));
-    fs::rename(exe, &old)?;
-    fs::rename(new, exe).inspect_err(|_| {
-        let _ = fs::rename(&old, exe);
-    })
 }
 
 pub fn newer(version: &str, than: &str) -> bool {
@@ -152,7 +145,9 @@ mod tests {
             )
             .into(),
         };
+        let signed = |key: &str, newest: &Newest| signed_as("", key, newest);
         assert!(signed(PUBLIC, &newest("2030.01.01a", 5)));
+        assert!(!signed_as("-linux-x86_64", PUBLIC, &newest("2030.01.01a", 5)), "another's");
         assert!(!signed(PUBLIC, &newest("2030.01.02a", 5)));
         assert!(!signed(PUBLIC, &newest("2030.01.01a", 6)));
         assert!(!signed(&"0".repeat(64), &newest("2030.01.01a", 5)));
@@ -166,19 +161,5 @@ mod tests {
         assert!(order.windows(2).all(|two| number(two[0]) < number(two[1])));
         assert!(number(VERSION).is_some());
         assert!(["", "2026.12", "latest", "2026.12.01ab"].iter().all(|v| number(v).is_none()));
-    }
-
-    #[test]
-    fn the_new_launcher_takes_the_place_of_the_old() {
-        let folder = tempfile::tempdir().unwrap();
-        let exe = folder.path().join("Launcher.exe");
-        let new = folder.path().join("Launcher.new1");
-        fs::write(&exe, "old").unwrap();
-        assert!(swap(&exe, &new).is_err());
-        assert_eq!(fs::read(&exe).unwrap(), b"old");
-        fs::write(&new, "new").unwrap();
-        swap(&exe, &new).unwrap();
-        assert_eq!(fs::read(&exe).unwrap(), b"new");
-        assert_eq!(fs::read(old_name(&exe, 0)).unwrap(), b"old");
     }
 }

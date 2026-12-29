@@ -1,9 +1,8 @@
-//! The screenshots that the game saves, as `Documents\Trove\2026-08-18 222744.png`.
+//! The screenshots that the game saves: `Documents\Trove\2026-08-18 222744.png` on Windows, and
+//! what OpenTRV saves on Linux.
 
-use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::Mutex;
 
 use iced::widget::image::Handle;
@@ -54,6 +53,7 @@ pub enum Message {
     Small(Vec<(PathBuf, Option<Handle>)>),
     Open(PathBuf),
     Folder(PathBuf),
+    Opened(Result<(), String>),
     Copy(PathBuf),
     Copied(Result<(), String>),
     Delete(PathBuf),
@@ -64,20 +64,17 @@ fn send(message: Message) -> app::Message {
     app::Message::Shots(message)
 }
 
-/// Where the game saves them: the user's documents, wherever Windows has them.
-fn folder() -> Option<PathBuf> {
-    Some(dirs::document_dir()?.join("Trove"))
-}
-
-/// The day and time in the name of a screenshot; none for any other file.
+/// The day and time in the name of a screenshot, which is like [`pc::SHOT`]; none for any other
+/// file.
 fn taken(name: &str) -> Option<String> {
     let stem = name.strip_suffix(".png")?;
-    let fits = stem.len() == 17
-        && stem.bytes().zip(b"0000-00-00 000000").all(|(byte, like)| match like {
+    let fits = stem.len() == pc::SHOT.len()
+        && stem.bytes().zip(pc::SHOT.bytes()).all(|(byte, like)| match like {
             b'0' => byte.is_ascii_digit(),
-            _ => byte == *like,
+            _ => byte == like,
         });
-    fits.then(|| format!("{} {}:{}", &stem[..10], &stem[11..13], &stem[13..15]))
+    let time: String = stem.chars().skip(11).filter(char::is_ascii_digit).collect();
+    fits.then(|| format!("{} {}:{}", &stem[..10], &time[..2], &time[2..4]))
 }
 
 /// The screenshots in `folder`, the last one first.
@@ -115,39 +112,13 @@ fn small(paths: &[PathBuf]) -> Vec<(PathBuf, Option<Handle>)> {
     done.into_inner().unwrap_or_default()
 }
 
-/// Makes `$data`: the picture itself, and its file for programs that take files.
-const DATA: &str = "$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$data = New-Object System.Windows.Forms.DataObject
-$data.SetImage([Drawing.Image]::FromFile($env:TRV_PICTURE))
-$files = New-Object System.Collections.Specialized.StringCollection
-[void]$files.Add($env:TRV_PICTURE)
-$data.SetFileDropList($files)
-";
-const COPY: &str = "[Windows.Forms.Clipboard]::SetDataObject($data, $true, 10, 100)";
-
-/// Windows asks first where there is no recycle bin.
-const RECYCLE: &str = "$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName Microsoft.VisualBasic
-[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($env:TRV_PICTURE, 'AllDialogs', 'SendToRecycleBin', 'DoNothing')";
-
-fn with(path: &Path, script: &str) -> Result<String, String> {
-    pc::powershell(script, &[("TRV_PICTURE", path.as_os_str())])
-}
-
-/// Hands `arguments` to Windows' Explorer.
-fn explorer(arguments: &[&OsStr]) -> Result<(), String> {
-    let started = Command::new("explorer.exe").args(arguments).spawn();
-    started.map(drop).map_err(|error| t!("shots.explorer_did_not_start", error))
-}
-
 impl Shots {
     pub fn show(&mut self) -> Task<app::Message> {
         self.open = true;
         self.said = None;
         self.trouble = None;
         if self.folder.is_none() {
-            self.folder = folder();
+            self.folder = pc::shots();
         }
         let Some(folder) = self.folder.clone() else {
             self.trouble = Some(t!("shots.windows_does_not_say_where_your").into());
@@ -192,13 +163,13 @@ impl Shots {
                     }
                 }
             }
-            Message::Open(path) => self.trouble = explorer(&[path.as_os_str()]).err(),
+            Message::Open(path) => self.trouble = pc::open(path.as_os_str()).err(),
             Message::Folder(path) => {
-                self.trouble = explorer(&[OsStr::new("/select,"), path.as_os_str()]).err();
+                return work(move || send(Message::Opened(pc::show(&path))));
             }
+            Message::Opened(done) => self.trouble = done.err(),
             Message::Copy(path) => {
-                let copy = move || with(&path, &format!("{DATA}{COPY}")).map(drop);
-                return work(move || send(Message::Copied(copy())));
+                return work(move || send(Message::Copied(pc::copy_picture(&path))));
             }
             Message::Copied(Ok(())) => {
                 self.said = Some(t!("shots.the_screenshot_is_copied").into())
@@ -208,14 +179,14 @@ impl Shots {
             }
             Message::Delete(path) => {
                 return work(move || {
-                    let done = with(&path, RECYCLE).map(drop);
+                    let done = pc::recycle(&path);
                     send(Message::Deleted(path, done))
                 });
             }
             Message::Deleted(path, Err(why)) => {
                 self.trouble = Some(t!("shots.could_not_be_deleted", path = path.display(), why));
             }
-            // It is still there when the player says no to Windows.
+            // It is still there when Windows asked and the player said no.
             Message::Deleted(path, Ok(())) if path.exists() => {}
             Message::Deleted(path, Ok(())) => {
                 self.all.retain(|shot| shot.path != path);
@@ -295,17 +266,25 @@ impl Shots {
 pub mod tests {
     use super::*;
 
+    /// The name of a screenshot of the `day` of August.
+    fn named(day: u32) -> String {
+        let mut digits = format!("202608{day:02}222744").into_bytes().into_iter();
+        let name =
+            pc::SHOT.bytes().map(|like| if like == b'0' { digits.next().unwrap() } else { like });
+        String::from_utf8(name.collect()).unwrap()
+    }
+
     /// Puts pictures in `folder`, with two files that are none of the game's.
     pub fn fill(folder: &Path, many: u32) {
         for n in 0..many {
             let picture = ::image::RgbImage::from_fn(320, 180, |x, y| {
                 ::image::Rgb([(x / 2 + n * 40) as u8, (y + n * 25) as u8, 120])
             });
-            picture.save(folder.join(format!("2026-08-{:02} 222744.png", n + 1))).unwrap();
+            picture.save(folder.join(named(n + 1) + ".png")).unwrap();
         }
-        fs::write(folder.join("2026-08-30 111111.png"), "not a picture").unwrap();
+        fs::write(folder.join(named(30) + ".png"), "not a picture").unwrap();
         fs::write(folder.join("holiday.png"), "x").unwrap();
-        fs::write(folder.join("2026-08-30 111111.jpg"), "x").unwrap();
+        fs::write(folder.join(named(30) + ".jpg"), "x").unwrap();
     }
 
     pub fn at(folder: &Path) -> Shots {
@@ -314,9 +293,11 @@ pub mod tests {
 
     #[test]
     fn only_the_games_pictures_are_listed() {
-        assert_eq!(taken("2026-08-18 222744.png").as_deref(), Some("2026-08-18 22:27"));
+        assert_eq!(taken(&(named(18) + ".png")).as_deref(), Some("2026-08-18 22:27"));
         for other in
-            ["2026-08-18 2227.png", "2026-08-18_222744.png", "é026-08-18 22274.png", "a.png"]
+            ["2026-08-18 2227.png", "2026-08-18_222744.png", "2026-08-18 22-27-44.png", "a.png"]
+                .into_iter()
+                .chain([named(18).replacen("20", "é", 1).as_str()])
         {
             assert_eq!(taken(other), None, "{other}");
         }
@@ -347,25 +328,5 @@ pub mod tests {
         fs::remove_file(&first[1]).unwrap();
         let _ = shots.update(Message::Deleted(first[1].clone(), Ok(())));
         assert_eq!((shots.all.len(), shots.shown), (28, 28));
-    }
-
-    #[test]
-    fn a_copy_holds_the_picture_and_its_file() {
-        let folder = tempfile::tempdir().unwrap();
-        fill(folder.path(), 1);
-        let ask = format!("{DATA}\"$($data.GetImage().Width) $($data.GetFileDropList().Count)\"");
-        let said = with(&folder.path().join("2026-08-01 222744.png"), &ask).unwrap();
-        assert_eq!(said.trim(), "320 1");
-        assert!(with(&folder.path().join("none.png"), &ask).is_err());
-    }
-
-    #[test]
-    #[ignore = "leaves a file in the recycle bin"]
-    fn a_deleted_one_is_in_the_recycle_bin() {
-        let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("libretrv launcher test.png");
-        fs::write(&path, "a test of the launcher").unwrap();
-        with(&path, RECYCLE).unwrap();
-        assert!(!path.exists());
     }
 }

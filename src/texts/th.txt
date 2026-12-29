@@ -427,6 +427,7 @@ the_shortcuts_could_not_be_removed = นำทางลัดออกไม่�
 [kept]
 windows_could_not_keep_the_sign = Windows เก็บ^การเข้าสู่ระบบ^ไม่ได้: {error}
 windows_could_not_forget_the_sign = Windows ลืม^การเข้าสู่ระบบ^ไม่ได้: {error}
+there_is_no_store = ไม่ได้เก็บ^การเข้าสู่ระบบ เพราะที่นี่^ไม่มีที่เก็บรหัสผ่าน (Secret Service) เช่น GNOME Keyring หรือ KWallet ทำงานอยู่ ครั้งหน้า^ต้องพิมพ์^รหัสผ่านอีกครั้ง
 
 [look]
 gb = {size} GB
@@ -459,6 +460,8 @@ the_server_refused_the_sign_in = เซิร์ฟเวอร์^ปฏิเ�
 the_server_could_not_sign_you = เซิร์ฟเวอร์^พาคุณ^เข้าสู่ระบบ^ไม่ได้ ลองใหม่^ภายหลัง
 is_missing_in = ไม่มี {exe} ใน {folder}
 the_game_could_not_be_started = เริ่มเกมไม่ได้: {error}
+only_for_windows = {server} มีเฉพาะ^เกมต้นฉบับ ซึ่งโปรแกรม^ทำงานบน Windows จึงเริ่มบน {system} ไม่ได้
+is_in_neither = ไม่มี {exe} ทั้งใน {folder} และข้าง^ตัวเปิดเกม
 
 [profiles]
 the_profiles_cannot_be_read = อ่านโปรไฟล์ไม่ได้: {error}
@@ -565,11 +568,13 @@ the_game_in_could_not_be = นำเกมใน {folder} ออกไม่ไ�
 what_the_launcher_did_not_put = สิ่งที่ตัวเปิดเกม^ไม่ได้วางไว้^ใน {folder} ยังอยู่
 could_not_be_removed = นำ {path} ออกไม่ได้: {error}
 windows_list_of_apps_could_not = แก้รายการแอป^ของ Windows ไม่ได้: {error}
+remove_the_launcher = นำตัวเปิดเกมออก
 
 [update]
 the_update_is_not_signed_by = อัปเดตนี้^ไม่มีลายเซ็น^ของผู้สร้าง^ตัวเปิดเกม
 the_launcher_could_not_update_to = อัปเดต^ตัวเปิดเกม^เป็น {version} ไม่ได้ {why}
 its_folder_cannot_be_written = เขียนลงใน^โฟลเดอร์^ของตัวเปิดเกม^ไม่ได้: {error}
+there_is_a_newer_one = มีตัวเปิดเกม^รุ่นใหม่กว่า {version} แต่ตัวนี้^แทนที่ตัวเอง^ใน {folder} ไม่ได้ รับตัวใหม่^จากที่เดียวกับ^ที่คุณได้ตัวนี้มา
 
 [seasons]
 winter = ฤดูหนาว
@@ -745,3 +750,18 @@ manage = จัดการ^บนเว็บไซต์
 the_password_is_changed = เปลี่ยน^รหัสผ่านแล้ว ลงชื่อเข้าใช้^ด้วยรหัสใหม่
 an_admin_lets_you_in = สร้างบัญชี^ของคุณแล้ว ผู้ดูแล^ต้องอนุญาต^ก่อน^คุณจึงจะเล่นได้
 opens_this_account = บัญชีเครือข่าย^ของคุณ^เปิด^หน้านี้
+
+[unix]
+view.as_windows = ตามระบบ
+mods.older_copies = ย้ายสำเนาเก่า {count} ไฟล์^ไปที่โฟลเดอร์ mods/disabled แล้ว
+mods_view.no_mods_yet_find_some_under = ยังไม่มีม็อด หาได้ที่ Mods hub หรือ Trovesaurus หรือ^กด "เพิ่มไฟล์"
+files.cannot_be_written_close_the_game = เขียน {path} ไม่ได้ ตรวจว่า^คุณเขียนใน^โฟลเดอร์นั้นได้ แล้วลองอีกครั้ง
+install.the_launcher_is_not_among_windows = ตัวเปิดเกม^ไม่อยู่ใน^เมนูแอป: {error}
+kept.windows_could_not_keep_the_sign = ที่เก็บรหัสผ่าน^เก็บ^การเข้าสู่ระบบ^ไม่ได้: {error}
+kept.windows_could_not_forget_the_sign = ที่เก็บรหัสผ่าน^ลืม^การเข้าสู่ระบบ^ไม่ได้: {error}
+moving.windows_does_not_let_the_games = ย้ายโฟลเดอร์เกม^ไม่ได้ เพราะคุณ^เขียนที่นั่นไม่ได้ ตรวจสิทธิ์^ของทั้งสองโฟลเดอร์ แล้วลองอีกครั้ง
+shots.explorer_did_not_start = เปิดไม่ได้: {error}
+shots.windows_does_not_say_where_your = ไม่ทราบ^โฟลเดอร์ส่วนตัว^ของคุณ จึงไม่มีที่^ให้ค้นหา^ภาพหน้าจอ
+uninstall.windows_list_of_apps_could_not = นำตัวเปิดเกม^ออกจาก^เมนูแอป^ไม่ได้: {error}
+link.links_do_not_open = ลิงก์ libretrv: ไม่เปิด^ตัวเปิดเกม: {error}
+bug.only_this_is_sent = จะส่งเฉพาะ^ข้อความตามที่คุณเขียน และสิ่งที่คุณ^เห็นด้านล่าง ชื่อเข้าสู่ระบบ ชื่อผู้ใช้ของคุณ และข้อมูลลับ^จะถูกนำออก^จากบันทึก

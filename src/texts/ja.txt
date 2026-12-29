@@ -427,6 +427,7 @@ the_shortcuts_could_not_be_removed = ショートカットを削除できませ�
 [kept]
 windows_could_not_keep_the_sign = Windows がサインイン情報を保存できませんでした：{error}。
 windows_could_not_forget_the_sign = Windows がサインイン情報を消去できませんでした：{error}。
+there_is_no_store = GNOME Keyring や KWallet などのパスワード保管庫（Secret Service）が動いていないため、サインイン情報は保存されません。次回はパスワードをもう一度入力してください。
 
 [look]
 gb = {size} GB
@@ -459,6 +460,8 @@ the_server_refused_the_sign_in = サーバーがサインインを拒否しま�
 the_server_could_not_sign_you = サーバーでサインインできませんでした。後でもう一度お試しください。
 is_missing_in = {folder} に {exe} がありません。
 the_game_could_not_be_started = ゲームを起動できませんでした：{error}。
+only_for_windows = {server} にあるのは元のゲームだけで、そのプログラムは Windows 用です。{system} では起動できません。
+is_in_neither = {exe} が {folder} にもランチャーの隣にもありません。
 
 [profiles]
 the_profiles_cannot_be_read = プロファイルを読み込めません：{error}。
@@ -565,11 +568,13 @@ the_game_in_could_not_be = {folder} のゲームを削除できませんでし�
 what_the_launcher_did_not_put = {folder} にある、ランチャーが入れたものではないファイルは残っています。
 could_not_be_removed = {path} を削除できませんでした：{error}。
 windows_list_of_apps_could_not = Windows のアプリの一覧を変更できませんでした：{error}。
+remove_the_launcher = ランチャーを削除
 
 [update]
 the_update_is_not_signed_by = この更新には、ランチャーの作者の署名がありません。
 the_launcher_could_not_update_to = ランチャーを {version} に更新できませんでした。{why}
 its_folder_cannot_be_written = フォルダーに書き込めません：{error}。
+there_is_a_newer_one = 新しいランチャー {version} がありますが、このランチャーは {folder} で自分を置き換えられません。このランチャーを入手した場所から新しいものを入手してください。
 
 [seasons]
 winter = 冬
@@ -745,3 +750,18 @@ manage = ウェブサイトで管理
 the_password_is_changed = パスワードを変更しました。新しいパスワードでサインインしてください。
 an_admin_lets_you_in = アカウントを作成しました。プレイするには管理者の許可が必要です。
 opens_this_account = このページはネットワークアカウントで開きます。
+
+[unix]
+view.as_windows = システムに合わせる
+mods.older_copies = 古いコピー {count} 個をフォルダー mods/disabled に移しました。
+mods_view.no_mods_yet_find_some_under = まだ MOD がありません。Mods hub か Trovesaurus で探すか、「ファイルを追加」を押してください。
+files.cannot_be_written_close_the_game = {path} に書き込めません。そのフォルダーに書き込めることを確認して、もう一度お試しください。
+install.the_launcher_is_not_among_windows = ランチャーをアプリのメニューに登録できませんでした：{error}。
+kept.windows_could_not_keep_the_sign = パスワード保管庫がサインイン情報を保存できませんでした：{error}。
+kept.windows_could_not_forget_the_sign = パスワード保管庫がサインイン情報を消去できませんでした：{error}。
+moving.windows_does_not_let_the_games = 書き込みが許可されていないため、ゲームのフォルダーを移動できませんでした。両方のフォルダーの権限を確認して、もう一度お試しください。
+shots.explorer_did_not_start = 開けませんでした：{error}。
+shots.windows_does_not_say_where_your = ホームフォルダーの場所がわからないため、スクリーンショットを探せません。
+uninstall.windows_list_of_apps_could_not = ランチャーをアプリのメニューから削除できませんでした：{error}。
+link.links_do_not_open = libretrv: リンクでランチャーが開きません：{error}。
+bug.only_this_is_sent = 送信されるのは、入力したままの文章と下に表示されている内容だけです。ログイン名、ユーザー名、秘密の情報はログから取り除かれます。

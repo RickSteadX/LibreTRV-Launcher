@@ -586,7 +586,7 @@ fn star<'a>(app: &Launcher, one: &Listing) -> Part<'a> {
     } else {
         ("\u{e734}", t!("servers.add_to_favourites"))
     };
-    let icon = look::label(icon).size(17).font(iced::Font::with_name("Segoe MDL2 Assets"));
+    let icon = look::label(icon).size(17).font(look::ICONS);
     let press = send(Message::Star(one.saved()));
     let star = button(icon).padding([8, 6]).style(look::link).on_press(press);
     crate::view::hint(reach(star, true), does)

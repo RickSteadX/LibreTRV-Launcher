@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::seasons::Pick;
 use crate::texts::{self, Language};
-use crate::{files, server};
+use crate::{files, pc, server};
 
 /// The file beside the launcher that holds the server's address, handed out with it.
 pub const SERVER_FILE: &str = "server.txt";
@@ -19,7 +19,7 @@ pub const SERVER_FILE: &str = "server.txt";
 pub struct Settings {
     pub shade: Shade,
     pub text: TextSize,
-    /// The language picked; none to read as Windows does.
+    /// The language picked; none to read as the system does.
     #[serde(deserialize_with = "texts::known")]
     pub language: Option<Language>,
     pub theme: Pick,
@@ -115,7 +115,7 @@ pub struct Sent {
 pub enum Shade {
     Dark,
     Light,
-    /// As Windows shows its apps.
+    /// As the system shows its apps.
     #[default]
     #[serde(other)]
     Windows,
@@ -142,7 +142,7 @@ impl TextSize {
     }
 }
 
-/// A window's place and size, in the units that Windows gives for text of the normal size.
+/// A window's place and size, in the units that the system gives for text of the normal size.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Place {
     pub at: Option<(f32, f32)>,
@@ -205,8 +205,7 @@ impl Default for Settings {
 
 /// The launcher's folder in the user's local data, which other users of the PC cannot read.
 pub fn own_folder() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
-    base.join("LibreTRV-Launcher")
+    pc::own_folder()
 }
 
 /// The language picked, before the settings are loaded: a damaged file is left as it is.
@@ -337,7 +336,7 @@ impl Settings {
     /// The first server's address: the server file's, else the one this launcher was built for, else the
     /// one typed.
     pub fn first_server(&self) -> Option<String> {
-        let beside = std::env::current_exe().ok()?.with_file_name(SERVER_FILE);
+        let beside = pc::exe().ok()?.with_file_name(SERVER_FILE);
         let beside = fs::read_to_string(beside).ok();
         let given = [beside.as_deref(), option_env!("LIBRETRV_SERVER"), self.server.as_deref()];
         given.into_iter().flatten().find_map(first_address)
@@ -443,9 +442,8 @@ impl Settings {
     /// Whether `folder` is in the way of another server's game: two builds in one folder would
     /// break each other.
     pub fn is_taken(&self, own: &Path, folder: &Path) -> bool {
-        let small = |path: &Path| PathBuf::from(path.to_string_lossy().to_lowercase());
-        let (now, folder) = (small(&self.game_folder(own)), small(folder));
-        let others = self.game_folders(own).into_iter().map(|one| small(&one));
+        let (now, folder) = (pc::alike(&self.game_folder(own)), pc::alike(folder));
+        let others = self.game_folders(own).into_iter().map(|one| pc::alike(&one));
         let mut others = others.filter(|one| *one != now);
         others.any(|one| one.starts_with(&folder) || folder.starts_with(&one))
     }
@@ -502,7 +500,8 @@ mod tests {
         settings.open_server("https://a.example.org");
         assert_eq!(settings.servers().len(), 2, "the first one is not added again");
         assert_eq!(settings.game_folder(own), own.join("Game"));
-        for (folder, taken) in [("d:/b", true), ("D:/B/x", true), ("D:/", true), ("D:/C", false)] {
+        let same = pc::alike(Path::new("d:/b")) == pc::alike(Path::new("D:/B"));
+        for (folder, taken) in [("d:/b", same), ("D:/B/x", true), ("D:/", true), ("D:/C", false)] {
             assert_eq!(settings.is_taken(own, Path::new(folder)), taken, "{folder}");
         }
         assert!(!settings.is_taken(own, &own.join("Game")), "its own");
@@ -513,12 +512,14 @@ mod tests {
 
     #[test]
     fn other_launchers_folders_are_refused() {
-        let refused =
-            [r"C:\Program Files (x86)\Glyph\Games\Trove\Live", r"D:\Steam\steamapps\common\Trove"];
+        let refused = [
+            "C:/Program Files (x86)/Glyph/Games/Trove/Live",
+            "/home/a/Steam/steamapps/common/Trove",
+        ];
         for folder in refused {
             assert!(may_hold_game(Path::new(folder)).is_err(), "{folder}");
         }
-        assert!(may_hold_game(Path::new(r"D:\Games\Glyphs of LibreTRV")).is_ok());
+        assert!(may_hold_game(Path::new("D:/Games/Glyphs of LibreTRV")).is_ok());
     }
 
     #[test]

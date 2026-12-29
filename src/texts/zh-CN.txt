@@ -427,6 +427,7 @@ the_shortcuts_could_not_be_removed = 无法移除快捷方式：{why}
 [kept]
 windows_could_not_keep_the_sign = Windows 无法保存登录信息：{error}。
 windows_could_not_forget_the_sign = Windows 无法清除登录信息：{error}。
+there_is_no_store = 登录信息未保存，因为这里没有运行密码库（Secret Service），例如 GNOME Keyring 或 KWallet。下次请重新输入密码。
 
 [look]
 gb = {size} GB
@@ -459,6 +460,8 @@ the_server_refused_the_sign_in = 服务器拒绝了登录。
 the_server_could_not_sign_you = 服务器无法让你登录。请稍后再试。
 is_missing_in = {folder} 中缺少 {exe}。
 the_game_could_not_be_started = 无法启动游戏：{error}。
+only_for_windows = {server} 只有原版游戏，其程序在 Windows 上运行，无法在 {system} 上启动。
+is_in_neither = {folder} 里和启动器旁边都没有 {exe}。
 
 [profiles]
 the_profiles_cannot_be_read = 无法读取配置：{error}。
@@ -565,11 +568,13 @@ the_game_in_could_not_be = 无法移除 {folder} 中的游戏：{error}。
 what_the_launcher_did_not_put = {folder} 中不是由启动器放入的内容仍然保留。
 could_not_be_removed = 无法移除 {path}：{error}。
 windows_list_of_apps_could_not = 无法更改 Windows 的应用列表：{error}。
+remove_the_launcher = 移除启动器
 
 [update]
 the_update_is_not_signed_by = 此更新没有启动器作者的签名。
 the_launcher_could_not_update_to = 启动器无法更新到 {version}。{why}
 its_folder_cannot_be_written = 无法写入其文件夹：{error}。
+there_is_a_newer_one = 有更新的启动器 {version}，但此启动器无法在 {folder} 中替换自己。请到你获取此启动器的地方获取新版本。
 
 [seasons]
 winter = 冬季
@@ -745,3 +750,18 @@ manage = 在网站上管理
 the_password_is_changed = 密码已更改。请用新密码登录。
 an_admin_lets_you_in = 你的账号已创建。管理员批准后你才能游玩。
 opens_this_account = 你的网络账号可以打开这个页面。
+
+[unix]
+view.as_windows = 跟随系统
+mods.older_copies = {count} 个旧副本已移到文件夹 mods/disabled。
+mods_view.no_mods_yet_find_some_under = 还没有模组。可以在 Mods hub 或 Trovesaurus 中查找，或点击"添加文件"。
+files.cannot_be_written_close_the_game = 无法写入 {path}。请检查你是否可以写入该文件夹，然后重试。
+install.the_launcher_is_not_among_windows = 启动器不在应用菜单中：{error}。
+kept.windows_could_not_keep_the_sign = 密码库无法保存登录信息：{error}。
+kept.windows_could_not_forget_the_sign = 密码库无法清除登录信息：{error}。
+moving.windows_does_not_let_the_games = 无法移动游戏文件夹，因为你没有写入权限。请检查两个文件夹的权限，然后重试。
+shots.explorer_did_not_start = 无法打开：{error}。
+shots.windows_does_not_say_where_your = 不知道你的主文件夹在哪里，因此无法查找截图。
+uninstall.windows_list_of_apps_could_not = 无法将启动器从应用菜单中移除：{error}。
+link.links_do_not_open = libretrv: 链接无法打开启动器：{error}。
+bug.only_this_is_sent = 只会发送你所写的文字和下面显示的内容。登录名、你的用户名和机密信息会从日志中去除。

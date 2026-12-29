@@ -10,7 +10,7 @@ use iced::widget::{
 };
 use iced::{Background, Border, Color, Font, Shadow, Theme, theme::Palette};
 
-use crate::texts;
+use crate::{pc, texts};
 
 pub const fn hex(rgb: u32) -> Color {
     Color::from_rgb8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
@@ -103,7 +103,10 @@ pub const LIT: Role = |colours| colours.lit;
 
 const ROUND: f32 = 0.0;
 
-pub const FONT: Font = Font::with_name("Segoe UI");
+pub const FONT: Font = Font::with_name(pc::FONT);
+
+/// The font of the stars and eyes.
+pub const ICONS: Font = Font::with_name(pc::ICONS);
 
 /// The font of titles, which has Latin letters only.
 const TITLES: Font = Font { weight: Weight::Bold, ..Font::with_name("Chakra Petch") };
@@ -112,7 +115,11 @@ const TITLES: Font = Font { weight: Weight::Bold, ..Font::with_name("Chakra Petc
 const TITLE: f32 = 18.0;
 
 /// The fonts that the launcher brings along.
-pub const FONTS: [&[u8]; 3] = [
+pub fn fonts() -> impl Iterator<Item = &'static [u8]> {
+    FONTS.into_iter().chain(pc::FONTS.iter().copied())
+}
+
+const FONTS: [&[u8]; 3] = [
     include_bytes!("../assets/fonts/ChakraPetch-Bold.ttf"),
     include_bytes!("../assets/fonts/Barlow-Regular.ttf"),
     include_bytes!("../assets/fonts/Barlow-SemiBold.ttf"),

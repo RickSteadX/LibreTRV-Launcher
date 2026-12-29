@@ -1169,7 +1169,10 @@ pub mod tests {
         assert_eq!(said(&["a.tmod", "a.cfg"], &[]), "1 mod installed.");
         assert_eq!(
             said(&["a.tmod", "b.tmod"], &["a", "b"]),
-            "2 mods installed. 2 older copies went to the folder mods\\disabled."
+            format!(
+                "2 mods installed. 2 older copies went to the folder mods{}disabled.",
+                std::path::MAIN_SEPARATOR
+            )
         );
     }
 

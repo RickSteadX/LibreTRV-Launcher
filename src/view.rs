@@ -19,7 +19,7 @@ use crate::scene::scene;
 use crate::seasons::{self, Pick};
 use crate::settings::{Shade, TextSize};
 use crate::texts;
-use crate::{VERSION, account_view, bug, home, link as asked_link, network, servers, shots};
+use crate::{VERSION, account_view, bug, home, link as asked_link, network, pc, servers, shots};
 
 pub type Part<'a> = Element<'a, Message>;
 
@@ -163,7 +163,7 @@ pub fn eye<'a>(shut: bool, press: Message, tab: bool) -> Part<'a> {
     } else {
         (EYE_SHUT, t!("view.hide_the_login_name"))
     };
-    let icon = look::label(icon).size(16).font(iced::Font::with_name("Segoe MDL2 Assets"));
+    let icon = look::label(icon).size(16).font(look::ICONS);
     let eye = button(icon).padding([8, 6]).style(look::link).on_press(press);
     hint(reach(eye, tab), does)
 }
@@ -260,7 +260,7 @@ fn accounts(app: &Launcher) -> Part<'_> {
         let press = ready.then_some(Message::PlayTogether);
         plain(t!("view.play_together", together), press)
     });
-    let arrange = app.games.len() > 1;
+    let arrange = pc::PLACES && app.games.len() > 1;
     let arrange = arrange.then(|| link(t!("view.arrange_the_windows"), Message::Arrange));
     // The launcher has one Network account.
     let add = (!app.takes_network()).then(|| link(t!("view.add_an_account"), Message::AddAccount));
@@ -534,13 +534,13 @@ fn choice<'a, T: Copy + PartialEq>(
 /// The languages by their own names, so that anyone finds theirs.
 fn languages(app: &Launcher) -> Part<'_> {
     let now = app.settings.language;
-    let windows = tab(t!("view.as_windows"), now.is_none(), Message::Language(None));
+    let system = tab(t!("view.as_windows"), now.is_none(), Message::Language(None));
     let all = texts::ALL.into_iter().map(|one| {
         let name = look::label(one.name()).size(15).font(iced::Font::with_name(one.font()));
         let button = button(name).padding([7, 16]).style(look::tab(now == Some(one)));
         reach(button.on_press(Message::Language(Some(one))), true)
     });
-    let all = row![windows].extend(all).spacing(6).wrap();
+    let all = row![system].extend(all).spacing(6).wrap();
     column![words(t!("view.language"), 13.0, look::INK_2), all].spacing(4).into()
 }
 

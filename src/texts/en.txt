@@ -427,6 +427,7 @@ the_shortcuts_could_not_be_removed = The shortcuts could not be removed: {why}
 [kept]
 windows_could_not_keep_the_sign = Windows could not keep the sign-in: {error}.
 windows_could_not_forget_the_sign = Windows could not forget the sign-in: {error}.
+there_is_no_store = The sign-in is not kept, because no password store (Secret Service) such as GNOME Keyring or KWallet runs here. Next time you type the password again.
 
 [look]
 gb = {size} GB
@@ -459,6 +460,8 @@ the_server_refused_the_sign_in = The server refused the sign-in.
 the_server_could_not_sign_you = The server could not sign you in. Try again later.
 is_missing_in = {exe} is missing in {folder}.
 the_game_could_not_be_started = The game could not be started: {error}.
+only_for_windows = {server} has only the original game, whose program runs on Windows. It cannot be started on {system}.
+is_in_neither = {exe} is neither in {folder} nor beside the launcher.
 
 [profiles]
 the_profiles_cannot_be_read = The profiles cannot be read: {error}.
@@ -565,11 +568,13 @@ the_game_in_could_not_be = The game in {folder} could not be removed: {error}.
 what_the_launcher_did_not_put = What the launcher did not put in {folder} is still there.
 could_not_be_removed = {path} could not be removed: {error}.
 windows_list_of_apps_could_not = Windows' list of apps could not be changed: {error}.
+remove_the_launcher = Remove the launcher
 
 [update]
 the_update_is_not_signed_by = The update is not signed by the launcher's makers.
 the_launcher_could_not_update_to = The launcher could not update to {version}. {why}
 its_folder_cannot_be_written = Its folder cannot be written: {error}.
+there_is_a_newer_one = There is a newer launcher, {version}, but this one may not replace itself in {folder}. Get the new one where you got this one.
 
 [seasons]
 winter = Winter
@@ -745,3 +750,18 @@ manage = Manage it on the website
 the_password_is_changed = The password is changed. Sign in with the new one.
 an_admin_lets_you_in = Your account is made. An admin has to let you in before you can play.
 opens_this_account = Your Network account opens this page.
+
+[unix]
+view.as_windows = As the system
+mods.older_copies = {count} older copy went to the folder mods/disabled.|{count} older copies went to the folder mods/disabled.
+mods_view.no_mods_yet_find_some_under = No mods yet. Find some under Mods hub or Trovesaurus, or press "Add files".
+files.cannot_be_written_close_the_game = {path} cannot be written. Check that you may write in its folder, then try again.
+install.the_launcher_is_not_among_windows = The launcher is not in the menu of applications: {error}.
+kept.windows_could_not_keep_the_sign = The password store could not keep the sign-in: {error}.
+kept.windows_could_not_forget_the_sign = The password store could not forget the sign-in: {error}.
+moving.windows_does_not_let_the_games = The game's folder could not be moved, because you may not write there. Check the rights of both folders, then try again.
+shots.explorer_did_not_start = It could not be opened: {error}.
+shots.windows_does_not_say_where_your = Your home folder is not known, so there is no place to look for screenshots.
+uninstall.windows_list_of_apps_could_not = The launcher could not be taken out of the menu of applications: {error}.
+link.links_do_not_open = libretrv: links do not open the launcher: {error}.
+bug.only_this_is_sent = Only your text, as you write it, and what you see below are sent. Login names, your user name and secrets are taken out of the log.

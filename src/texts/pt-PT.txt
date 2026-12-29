@@ -427,6 +427,7 @@ the_shortcuts_could_not_be_removed = Não foi possível remover os atalhos: {why
 [kept]
 windows_could_not_keep_the_sign = O Windows não conseguiu guardar o início de sessão: {error}.
 windows_could_not_forget_the_sign = O Windows não conseguiu esquecer o início de sessão: {error}.
+there_is_no_store = O início de sessão não é guardado, porque não há aqui nenhum cofre de palavras-passe (Secret Service) a funcionar, como o GNOME Keyring ou o KWallet. Da próxima vez, volta a escrever a palavra-passe.
 
 [look]
 gb = {size} GB
@@ -459,6 +460,8 @@ the_server_refused_the_sign_in = O servidor recusou o início de sessão.
 the_server_could_not_sign_you = O servidor não conseguiu iniciar a sua sessão. Tente mais tarde.
 is_missing_in = Falta {exe} em {folder}.
 the_game_could_not_be_started = Não foi possível iniciar o jogo: {error}.
+only_for_windows = {server} só tem o jogo original, cujo programa funciona no Windows. Não pode ser iniciado no {system}.
+is_in_neither = {exe} não está em {folder} nem ao lado do launcher.
 
 [profiles]
 the_profiles_cannot_be_read = Não é possível ler os perfis: {error}.
@@ -565,11 +568,13 @@ the_game_in_could_not_be = Não foi possível remover o jogo em {folder}: {error
 what_the_launcher_did_not_put = O que o launcher não pôs em {folder} ainda lá está.
 could_not_be_removed = Não foi possível remover {path}: {error}.
 windows_list_of_apps_could_not = Não foi possível alterar a lista de aplicações do Windows: {error}.
+remove_the_launcher = Remover o launcher
 
 [update]
 the_update_is_not_signed_by = A atualização não está assinada pelos autores do launcher.
 the_launcher_could_not_update_to = O launcher não conseguiu atualizar-se para {version}. {why}
 its_folder_cannot_be_written = Não é possível escrever na sua pasta: {error}.
+there_is_a_newer_one = Há um launcher mais recente, {version}, mas este não se pode substituir a si próprio em {folder}. Obtenha o novo onde obteve este.
 
 [seasons]
 winter = Inverno
@@ -745,3 +750,18 @@ manage = Geri-la no site
 the_password_is_changed = A palavra-passe foi mudada. Inicia sessão com a nova.
 an_admin_lets_you_in = A tua conta está criada. Um administrador tem de te deixar entrar antes de poderes jogar.
 opens_this_account = A tua conta da rede abre esta página.
+
+[unix]
+view.as_windows = Como o sistema
+mods.older_copies = {count} cópia antiga foi para a pasta mods/disabled.|{count} cópias antigas foram para a pasta mods/disabled.
+mods_view.no_mods_yet_find_some_under = Ainda não há mods. Encontre alguns em Mods hub ou Trovesaurus, ou carregue em "Adicionar ficheiros".
+files.cannot_be_written_close_the_game = Não é possível escrever {path}. Verifique se pode escrever na pasta e tente de novo.
+install.the_launcher_is_not_among_windows = O launcher não está no menu de aplicações: {error}.
+kept.windows_could_not_keep_the_sign = O cofre de palavras-passe não conseguiu guardar o início de sessão: {error}.
+kept.windows_could_not_forget_the_sign = O cofre de palavras-passe não conseguiu esquecer o início de sessão: {error}.
+moving.windows_does_not_let_the_games = Não foi possível mover a pasta do jogo, porque não pode escrever aí. Verifique as permissões das duas pastas e tente de novo.
+shots.explorer_did_not_start = Não foi possível abrir: {error}.
+shots.windows_does_not_say_where_your = A sua pasta pessoal não é conhecida, por isso não há onde procurar capturas de ecrã.
+uninstall.windows_list_of_apps_could_not = Não foi possível retirar o launcher do menu de aplicações: {error}.
+link.links_do_not_open = Os links libretrv: não abrem o launcher: {error}.
+bug.only_this_is_sent = Só são enviados o seu texto, tal como o escreve, e o que vê abaixo. Os nomes de início de sessão, o seu nome de utilizador e os segredos são retirados do registo.

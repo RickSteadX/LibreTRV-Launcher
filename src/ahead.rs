@@ -243,6 +243,7 @@ mod tests {
         fs::write(next.join(entry("", b"two").sha256), b"tw0").unwrap();
         files::lock(&asked).clear();
         let progress = Progress::default();
+        files::line_up(&coming, &game);
         let lacking = missing(&coming, &game, false, &progress).unwrap();
         assert_eq!(left(&game, &lacking), 3, "own.cfg");
         take(&game, &lacking);

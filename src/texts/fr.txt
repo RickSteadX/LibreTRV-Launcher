@@ -427,6 +427,7 @@ the_shortcuts_could_not_be_removed = Les raccourcis n'ont pas pu être retirés 
 [kept]
 windows_could_not_keep_the_sign = Windows n'a pas pu garder la connexion : {error}.
 windows_could_not_forget_the_sign = Windows n'a pas pu oublier la connexion : {error}.
+there_is_no_store = La connexion n'est pas gardée, car aucun coffre à mots de passe (Secret Service) comme GNOME Keyring ou KWallet ne fonctionne ici. La prochaine fois, vous saisirez de nouveau le mot de passe.
 
 [look]
 gb = {size} Go
@@ -459,6 +460,8 @@ the_server_refused_the_sign_in = Le serveur a refusé la connexion.
 the_server_could_not_sign_you = Le serveur n'a pas pu vous connecter. Réessayez plus tard.
 is_missing_in = {exe} manque dans {folder}.
 the_game_could_not_be_started = Le jeu n'a pas pu être lancé : {error}.
+only_for_windows = {server} n'a que le jeu d'origine, dont le programme fonctionne sous Windows. Il ne peut pas être lancé sous {system}.
+is_in_neither = {exe} n'est ni dans {folder} ni à côté du launcher.
 
 [profiles]
 the_profiles_cannot_be_read = Les profils sont illisibles : {error}.
@@ -565,11 +568,13 @@ the_game_in_could_not_be = Le jeu dans {folder} n'a pas pu être retiré : {erro
 what_the_launcher_did_not_put = Ce que le launcher n'a pas mis dans {folder} est encore là.
 could_not_be_removed = {path} n'a pas pu être retiré : {error}.
 windows_list_of_apps_could_not = La liste des applications de Windows n'a pas pu être modifiée : {error}.
+remove_the_launcher = Retirer le launcher
 
 [update]
 the_update_is_not_signed_by = La mise à jour n'est pas signée par les auteurs du launcher.
 the_launcher_could_not_update_to = Le launcher n'a pas pu passer à la version {version}. {why}
 its_folder_cannot_be_written = Impossible d'écrire dans son dossier : {error}.
+there_is_a_newer_one = Il existe un launcher plus récent, {version}, mais celui-ci ne peut pas se remplacer dans {folder}. Prenez le nouveau là où vous avez eu celui-ci.
 
 [seasons]
 winter = Hiver
@@ -745,3 +750,18 @@ manage = Le gérer sur le site
 the_password_is_changed = Le mot de passe est changé. Connecte-toi avec le nouveau.
 an_admin_lets_you_in = Ton compte est créé. Un admin doit te laisser entrer avant que tu puisses jouer.
 opens_this_account = Ton compte du réseau ouvre cette page.
+
+[unix]
+view.as_windows = Comme le système
+mods.older_copies = {count} ancienne copie est allée dans le dossier mods/disabled.|{count} anciennes copies sont allées dans le dossier mods/disabled.
+mods_view.no_mods_yet_find_some_under = Aucun mod encore. Trouvez-en dans Mods hub ou Trovesaurus, ou appuyez sur "Ajouter des fichiers".
+files.cannot_be_written_close_the_game = {path} ne peut pas être écrit. Vérifiez que vous pouvez écrire dans son dossier, puis réessayez.
+install.the_launcher_is_not_among_windows = Le launcher n'est pas dans le menu des applications : {error}.
+kept.windows_could_not_keep_the_sign = Le coffre à mots de passe n'a pas pu garder la connexion : {error}.
+kept.windows_could_not_forget_the_sign = Le coffre à mots de passe n'a pas pu oublier la connexion : {error}.
+moving.windows_does_not_let_the_games = Le dossier du jeu n'a pas pu être déplacé, car vous ne pouvez pas y écrire. Vérifiez les droits des deux dossiers, puis réessayez.
+shots.explorer_did_not_start = L'ouverture a échoué : {error}.
+shots.windows_does_not_say_where_your = Votre dossier personnel n'est pas connu, il n'y a donc pas d'endroit où chercher des captures d'écran.
+uninstall.windows_list_of_apps_could_not = Le launcher n'a pas pu être retiré du menu des applications : {error}.
+link.links_do_not_open = Les liens libretrv: n'ouvrent pas le launcher : {error}.
+bug.only_this_is_sent = Seuls votre texte, tel que vous l'écrivez, et ce que vous voyez ci-dessous sont envoyés. Les noms de connexion, votre nom d'utilisateur et les secrets sont retirés du journal.

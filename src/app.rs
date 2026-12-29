@@ -60,7 +60,7 @@ pub fn run() -> iced::Result {
         .subscription(Launcher::subscription)
         .default_font(look::FONT)
         .window(window);
-    look::FONTS.into_iter().fold(app, |app, font| app.font(font)).run()
+    look::fonts().fold(app, |app, font| app.font(font)).run()
 }
 
 const FIRST_PLACE: settings::Place =
@@ -73,7 +73,7 @@ fn first_window(settings: &Settings) -> window::Settings {
     let (width, height) = place.unwrap_or(FIRST_PLACE).size;
     let least = least_size(settings.text);
     let size = Size::new(width.max(least.width), height.max(least.height));
-    let at = place.and_then(|place| place.at);
+    let at = place.and_then(|place| place.at).filter(|_| pc::PLACES);
     window::Settings {
         // iced draws the size larger by the factor, and takes the rest as it is.
         size: Size::new(size.width / factor, size.height / factor),
@@ -84,6 +84,7 @@ fn first_window(settings: &Settings) -> window::Settings {
         maximized: place.is_some_and(|place| place.maximized),
         exit_on_close_request: false,
         icon: look::icon(),
+        platform_specific: pc::window(),
         ..window::Settings::default()
     }
 }
@@ -171,7 +172,7 @@ pub enum Message {
     Key(keyboard::Event),
     Shade(Shade),
     Text(TextSize),
-    /// The language picked, or none for the one of Windows.
+    /// The language picked, or none for the one of the system.
     Language(Option<Language>),
     Theme(Pick),
     Unfocused,
@@ -264,9 +265,9 @@ pub struct Launcher {
     log: Log,
     pub settings: Settings,
     pub theme: Theme,
-    /// Whether Windows shows apps in light colours.
+    /// Whether the system shows apps in light colours.
     windows_light: bool,
-    /// Whether Windows asks for less motion.
+    /// Whether the system asks for less motion.
     still: bool,
     /// The window as it is now. A maximized one is not told apart until it closes.
     placed: Option<settings::Place>,
@@ -365,7 +366,7 @@ impl Launcher {
             launcher.trouble = Some((Place::Files, why.into()));
             launcher.log.error(why, &[]);
         }
-        let placed = launcher.settings.place.is_some_and(|place| place.at.is_some());
+        let placed = pc::PLACES && launcher.settings.place.is_some_and(|place| place.at.is_some());
         let screens = placed.then(|| work(|| Message::Screens(pc::screens())));
         let task = Task::batch([task, linked, screens.unwrap_or_else(Task::none)]);
         (launcher, task)
@@ -496,7 +497,7 @@ impl Launcher {
         Subscription::batch([ticks, turns, calls, keys, dropped, watch, close])
     }
 
-    /// Takes over what Windows' settings say about colours.
+    /// Takes over what the system's settings say about colours.
     fn see_windows(&mut self) {
         self.windows_light = pc::is_light();
         self.still = pc::reduces_motion();
@@ -529,7 +530,7 @@ impl Launcher {
     }
 
     /// Whether what falls over the banner moves: not while a game runs, when another window is in
-    /// front, or when Windows asks for less motion.
+    /// front, or when the system asks for less motion.
     pub fn moves(&self) -> bool {
         !self.still
             && !self.unfocused
@@ -803,6 +804,11 @@ impl Launcher {
         let Some(info) = &self.info else {
             return Task::none();
         };
+        // Told before a download, not after it.
+        if let Err(why) = play::client(info) {
+            self.files = Files::Unknown;
+            return self.fail(Place::Files, why);
+        }
         let folder = self.folder();
         let Some(base) = info.files.clone() else {
             if folder.join(play::EXE).is_file() {
@@ -867,6 +873,7 @@ impl Launcher {
         self.ahead.reset();
         let lock = Arc::clone(&self.ahead.alone);
         work(move || {
+            files::line_up(&list, &folder);
             let fetched =
                 files::missing(&list, &folder, false, &Progress::default()).and_then(|lacking| {
                     if let Some(_held) = ahead::alone(&lock) {
@@ -1389,7 +1396,7 @@ impl Launcher {
     /// Puts the windows of the running games beside each other.
     fn arrange(&self) -> Task<Message> {
         let ids: Vec<u32> = self.games.iter().map(play::Game::id).collect();
-        if ids.len() < 2 {
+        if ids.len() < 2 || !pc::PLACES {
             return Task::none();
         }
         work(move || Message::Arranged(pc::arrange(&ids)))
@@ -1584,14 +1591,15 @@ impl Launcher {
             Files::Moving => "being moved",
             Files::Ready => "ready",
         };
-        let windows = sysinfo::System::long_os_version().unwrap_or_else(|_| "unknown".into());
+        let system = sysinfo::System::long_os_version().unwrap_or_else(|_| "unknown".into());
         let kernel = sysinfo::System::kernel_version().unwrap_or_default();
         let build = self.info.as_ref().map_or("unknown", |info| info.build.as_str());
         let server = self.info.as_ref().and_then(|info| info.version.as_deref());
         let server = server.unwrap_or("unknown");
         format!(
-            "LibreTRV Launcher {VERSION}\nWindows: {windows} ({kernel})\nLanguage: {}\nServer: {server}\nGame build: {build}, {state}\n\
+            "LibreTRV Launcher {VERSION}\n{}: {system} ({kernel})\nLanguage: {}\nServer: {server}\nGame build: {build}, {state}\n\
              Folder: {}\nMods: {} on, {off} off, {own} accounts with mods of their own\n",
+            pc::SYSTEM,
             texts::language().name(),
             game.display(),
             mods.len() - off,
@@ -2550,7 +2558,7 @@ fn ticks(every: u64) -> impl iced::futures::Stream<Item = ()> {
 /// Opens `url` in the browser.
 pub fn open(url: &str) {
     if server::secure(url).is_ok() && !cfg!(test) {
-        let _ = std::process::Command::new("explorer.exe").arg(url).spawn();
+        let _ = pc::open(url.as_ref());
     }
 }
 
@@ -2572,6 +2580,9 @@ pub mod tests {
         launcher.paint();
         launcher.server = Some(format!("https://test-app-{}.invalid", std::process::id()));
         launcher.info = Some(serde_json::from_str(info).unwrap());
+        let info = launcher.info.as_mut().unwrap();
+        info.client = pc::tests::CLIENT.map(str::to_owned);
+        std::fs::write(own.join("Game").join(play::client(info).unwrap()), "").unwrap();
         launcher.files = Files::Ready;
         launcher
     }
@@ -2582,7 +2593,7 @@ pub mod tests {
         let window: Simulator<Message> = Simulator::with_size(
             iced::Settings {
                 default_font: look::FONT,
-                fonts: look::FONTS.map(Into::into).to_vec(),
+                fonts: look::fonts().map(Into::into).collect(),
                 ..iced::Settings::default()
             },
             Size::new(1000.0, if launcher.settings_open { 800.0 } else { 640.0 }),
@@ -2596,7 +2607,14 @@ pub mod tests {
         if words.is_empty() {
             return 0;
         }
-        window.click(words).unwrap_or_else(|error| panic!("{words}: {error:?}"));
+        if window.click(words).is_err() {
+            // How much stands above it differs with the fonts of the system.
+            window.point_at(Point::new(500.0, 400.0));
+            let delta = iced::mouse::ScrollDelta::Lines { x: 0.0, y: -50.0 };
+            let down = iced::mouse::Event::WheelScrolled { delta };
+            window.simulate([iced::Event::Mouse(down)]);
+            window.click(words).unwrap_or_else(|error| panic!("{words}: {error:?}"));
+        }
         let messages: Vec<Message> = window.into_messages().collect();
         let count = messages.len();
         for message in messages {
@@ -2625,13 +2643,10 @@ pub mod tests {
         assert_eq!(settings::language(own.path()), Some(Language::German));
         press(&mut launcher, "Schließen", "language-de");
         press(&mut launcher, "Einstellungen", "language-main");
-        press(&mut launcher, "Wie Windows", "language-windows");
+        press(&mut launcher, t!("view.as_windows"), "language-windows");
         assert_eq!(launcher.settings.shade, Shade::Windows, "the first of two is the colours");
         let _ = launcher.update(Message::Language(None));
-        assert_eq!(
-            (settings::language(own.path()), texts::language()),
-            (None, Language::of_windows())
-        );
+        assert_eq!((settings::language(own.path()), texts::language()), (None, pc::language()));
     }
 
     #[test]
@@ -3148,11 +3163,7 @@ pub mod tests {
             let _ = launcher.update(Message::Together(name.into(), true));
         }
         assert_eq!(launcher.together(), ["anna", "bert"]);
-        // Any program does that takes the game's arguments and ends.
-        let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
-        let exe = launcher.folder().join(play::EXE);
-        std::fs::remove_file(&exe).unwrap();
-        std::fs::copy(system.join("System32/where.exe"), &exe).unwrap();
+        pc::tests::put_client(&launcher.folder());
         press(&mut launcher, "Play 2 together", "together");
         let names: Vec<&str> = launcher.games.iter().map(|game| game.name.as_str()).collect();
         assert_eq!(names, ["anna", "bert"]);
@@ -3187,10 +3198,7 @@ pub mod tests {
         for name in ["anna", "bert"] {
             signed_in(&mut launcher, name);
         }
-        let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
-        let exe = launcher.folder().join(play::EXE);
-        std::fs::remove_file(&exe).unwrap();
-        std::fs::copy(system.join("System32/where.exe"), &exe).unwrap();
+        pc::tests::put_client(&launcher.folder());
         let rules = r#"[{"name": "Bright Hat", "why": "It hides players.", "path": "ui/a"}]"#;
         launcher.info.as_mut().unwrap().banned_mods = serde_json::from_str(rules).unwrap();
         let folder = launcher.folder();
@@ -3609,8 +3617,13 @@ pub mod tests {
             let window = first_window(&settings);
             let near = |a: f32, b: f32| (a - b).abs() < 0.1;
             assert!(near(window.size.width, size.width) && near(window.size.height, size.height));
-            let window::Position::Specific(at) = window.position else { panic!("not placed") };
-            assert!(near(at.x, -300.0) && near(at.y, 40.0));
+            match window.position {
+                window::Position::Specific(at) => {
+                    assert!(near(at.x, -300.0) && near(at.y, 40.0));
+                }
+                _ if pc::PLACES => panic!("not placed"),
+                _ => {}
+            }
 
             let mut launcher = Launcher::new(own.path().to_owned());
             let _ = launcher.update(Message::Placed(Point::new(-8.0, -8.0)));

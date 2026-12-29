@@ -4,6 +4,8 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use crate::pc;
+
 pub const FILE: &str = "launcher.log";
 /// The log before this one.
 pub const BEFORE: &str = "launcher.before.log";
@@ -75,15 +77,11 @@ pub fn end(text: &str, most: usize) -> &str {
     last.split_once('\n').map_or("", |(_, whole)| whole)
 }
 
-/// [`clean`] for what leaves this PC: also without every user's folder, the names of the Windows
-/// user and the PC, mail addresses, what follows a `?` in a web address, and what looks like a key.
+/// [`clean`] for what leaves this PC: also without every user's folder, the names of the user and
+/// the PC, mail addresses, what follows a `?` in a web address, and what looks like a key.
 pub fn scrub(text: &str, names: &[&str]) -> String {
     let mut text = without_users(&clean(text, names));
-    // The folder's name is often not the user's.
-    let folder = std::env::var("USERPROFILE").unwrap_or_default();
-    let folder = folder.rsplit(['\\', '/']).find(|part| !part.is_empty()).map(str::to_owned);
-    let own = ["USERNAME", "COMPUTERNAME"].into_iter().filter_map(|name| std::env::var(name).ok());
-    for name in own.chain(folder).filter(|name| !name.trim().is_empty()) {
+    for name in pc::names().into_iter().filter(|name| !name.trim().is_empty()) {
         text = replace(&text, &name, "(user)", true);
     }
     text.split_inclusive(char::is_whitespace).map(without_secrets).collect()
@@ -118,10 +116,10 @@ fn without_users(text: &str) -> String {
     let low = text.to_ascii_lowercase();
     let mut out = String::new();
     let mut from = 0;
-    while let Some(at) =
-        ["users\\", "users/"].iter().filter_map(|part| low[from..].find(part)).min()
-    {
-        let name = from + at + "users/".len();
+    let first =
+        |low: &str| pc::HOMES.iter().filter_map(|part| Some((low.find(part)?, part.len()))).min();
+    while let Some((at, long)) = first(&low[from..]) {
+        let name = from + at + long;
         // A path may have each of its separators twice.
         let start = text.len() - text[name..].trim_start_matches(['\\', '/']).len();
         let rest = &text[start..];
@@ -136,10 +134,10 @@ fn without_users(text: &str) -> String {
 }
 
 /// `text` without the login names `names`, the accounts' folders, which are named after them, and
-/// the Windows user's folder.
+/// the user's folder.
 pub fn clean(text: &str, names: &[&str]) -> String {
     let mut text = text.to_owned();
-    for (folder, short) in [("LOCALAPPDATA", "%LOCALAPPDATA%"), ("USERPROFILE", "%USERPROFILE%")] {
+    for (folder, short) in pc::FOLDERS {
         if let Some(path) = std::env::var(folder).ok().filter(|path| path.len() > 3) {
             text = replace(&text, &path, short, false);
         }
@@ -209,8 +207,8 @@ mod tests {
         );
         assert_eq!(clean("in D:/G/Accounts/zoe game."), "in D:/G/Accounts/(account).");
         assert_eq!(clean("Ünï x"), "Ünï (account)");
-        let home = std::env::var("USERPROFILE").unwrap();
-        assert_eq!(clean(&format!(r"{home}\Desktop")), r"%USERPROFILE%\Desktop");
+        let (home, short) = pc::tests::home_folder();
+        assert_eq!(clean(&format!("{home}/Desktop")), format!("{short}/Desktop"));
     }
 
     #[test]
@@ -226,11 +224,12 @@ mod tests {
             "in /Users/(user)/x, C:/Users/(user)\nnext"
         );
         assert_eq!(scrub(r"C:\\Users\\Zoe\\x"), r"C:\\Users\\(user)\\x");
-        let home = std::env::var("USERPROFILE").unwrap();
-        let folder = home.rsplit('\\').next().unwrap();
+        let (home, _) = pc::tests::home_folder();
+        let folder = home.rsplit(['\\', '/']).next().unwrap();
         assert_eq!(scrub(&format!("of {folder}.")), "of (user).");
-        let user = std::env::var("USERNAME").unwrap();
-        assert_eq!(scrub(&format!("{user}, said {user}")), "(user), said (user)");
+        for name in pc::names() {
+            assert_eq!(scrub(&format!("{name}, said {name}")), "(user), said (user)");
+        }
         assert_eq!(scrub("mail zoe@example.org now"), "mail (left out) now");
         assert_eq!(
             scrub("https://example.org/a?token=x\tfailed"),

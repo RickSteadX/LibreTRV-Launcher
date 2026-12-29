@@ -12,7 +12,7 @@ use crate::app::{Launcher, Message};
 use crate::keys::reach;
 use crate::look::{self, strong, words};
 use crate::view::{Part, link, plain};
-use crate::{apart, mods};
+use crate::{apart, mods, pc};
 
 pub const OFF: &str = ".disabled";
 
@@ -88,7 +88,7 @@ fn unpack(pack: &Path, to: &Path) -> Result<Vec<PathBuf>, String> {
 
 /// The mod `name` in `mods`, turned on or off.
 pub fn held(mods: &Path, name: &str) -> Option<PathBuf> {
-    [mods.join(name), mods.join(format!("{name}{OFF}"))].into_iter().find(|file| file.is_file())
+    [name, &format!("{name}{OFF}")].into_iter().find_map(|name| pc::find(mods, name))
 }
 
 /// Which of `places` have the mod file `file`.

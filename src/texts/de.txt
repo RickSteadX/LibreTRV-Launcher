@@ -427,6 +427,7 @@ the_shortcuts_could_not_be_removed = Die Verknüpfungen konnten nicht entfernt w
 [kept]
 windows_could_not_keep_the_sign = Windows konnte die Anmeldung nicht behalten: {error}.
 windows_could_not_forget_the_sign = Windows konnte die Anmeldung nicht vergessen: {error}.
+there_is_no_store = Die Anmeldung wird nicht behalten, weil hier kein Passwortspeicher (Secret Service) wie GNOME Keyring oder KWallet läuft. Beim nächsten Mal gibst du das Passwort wieder ein.
 
 [look]
 gb = {size} GB
@@ -459,6 +460,8 @@ the_server_refused_the_sign_in = Der Server hat die Anmeldung abgelehnt.
 the_server_could_not_sign_you = Der Server konnte dich nicht anmelden. Versuche es später noch einmal.
 is_missing_in = {exe} fehlt in {folder}.
 the_game_could_not_be_started = Das Spiel konnte nicht gestartet werden: {error}.
+only_for_windows = {server} hat nur das ursprüngliche Spiel, dessen Programm unter Windows läuft. Unter {system} lässt es sich nicht starten.
+is_in_neither = {exe} ist weder in {folder} noch neben dem Launcher.
 
 [profiles]
 the_profiles_cannot_be_read = Die Profile sind nicht lesbar: {error}.
@@ -565,11 +568,13 @@ the_game_in_could_not_be = Das Spiel in {folder} konnte nicht entfernt werden: {
 what_the_launcher_did_not_put = Was der Launcher nicht in {folder} gelegt hat, ist noch da.
 could_not_be_removed = {path} konnte nicht entfernt werden: {error}.
 windows_list_of_apps_could_not = Die Liste der Apps von Windows konnte nicht geändert werden: {error}.
+remove_the_launcher = Launcher entfernen
 
 [update]
 the_update_is_not_signed_by = Das Update ist nicht von den Machern des Launchers signiert.
 the_launcher_could_not_update_to = Der Launcher konnte nicht auf {version} aktualisiert werden. {why}
 its_folder_cannot_be_written = Sein Ordner ist nicht beschreibbar: {error}.
+there_is_a_newer_one = Es gibt einen neueren Launcher, {version}, aber dieser darf sich in {folder} nicht ersetzen. Hol dir den neuen dort, wo du diesen herhast.
 
 [seasons]
 winter = Winter
@@ -745,3 +750,18 @@ manage = Auf der Website verwalten
 the_password_is_changed = Das Passwort ist geändert. Melde dich mit dem neuen an.
 an_admin_lets_you_in = Dein Konto ist erstellt. Ein Admin muss dich noch hereinlassen, bevor du spielen kannst.
 opens_this_account = Dein Netzwerk-Konto öffnet diese Seite.
+
+[unix]
+view.as_windows = Wie das System
+mods.older_copies = {count} ältere Kopie liegt jetzt im Ordner mods/disabled.|{count} ältere Kopien liegen jetzt im Ordner mods/disabled.
+mods_view.no_mods_yet_find_some_under = Noch keine Mods. Finde welche unter Mods hub oder Trovesaurus, oder drück auf "Dateien hinzufügen".
+files.cannot_be_written_close_the_game = {path} kann nicht geschrieben werden. Prüfe, ob du in den Ordner schreiben darfst, und versuche es noch einmal.
+install.the_launcher_is_not_among_windows = Der Launcher steht nicht im Anwendungsmenü: {error}.
+kept.windows_could_not_keep_the_sign = Der Passwortspeicher konnte die Anmeldung nicht behalten: {error}.
+kept.windows_could_not_forget_the_sign = Der Passwortspeicher konnte die Anmeldung nicht vergessen: {error}.
+moving.windows_does_not_let_the_games = Der Spielordner konnte nicht verschoben werden, weil du dort nicht schreiben darfst. Prüfe die Rechte beider Ordner und versuche es noch einmal.
+shots.explorer_did_not_start = Es ließ sich nicht öffnen: {error}.
+shots.windows_does_not_say_where_your = Dein persönlicher Ordner ist nicht bekannt, deshalb gibt es keinen Ort, um nach Screenshots zu suchen.
+uninstall.windows_list_of_apps_could_not = Der Launcher konnte nicht aus dem Anwendungsmenü genommen werden: {error}.
+link.links_do_not_open = libretrv:-Links öffnen den Launcher nicht: {error}.
+bug.only_this_is_sent = Gesendet werden nur dein Text, so wie du ihn schreibst, und das, was du unten siehst. Anmeldenamen, dein Benutzername und Geheimnisse sind aus dem Protokoll entfernt.

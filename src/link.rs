@@ -12,23 +12,17 @@ use std::path::Path;
 
 use iced::widget::{Column, center, column, container, mouse_area, opaque, row, scrollable, space};
 use iced::{Alignment, Color, Length};
-use winreg::RegKey;
-use winreg::enums::HKEY_CURRENT_USER;
 
 use crate::app;
-use crate::install;
 use crate::keys;
 use crate::look::{self, strong, words};
 use crate::mods::Variant;
 use crate::share;
 use crate::view::{Part, plain, plain_as, steady};
 
-const ASKED: &str = "--link";
-const SCHEME: &str = "libretrv:";
-
-/// Where Windows looks up the scheme for this user alone.
-pub const CLASS: &str = r"Software\Classes\libretrv";
-const COMMAND: &str = r"shell\open\command";
+/// What the system gives the launcher before a link.
+pub const ASKED: &str = "--link";
+pub const SCHEME: &str = "libretrv:";
 
 /// The longest link. Browsers hand no longer ones to a program.
 const LONGEST: usize = 2000;
@@ -76,7 +70,7 @@ fn read(link: &str) -> Option<Link> {
     ids.iter().all(|id| is_id(id)).then_some(Link::Mods(code, ids))
 }
 
-/// The link that Windows started the program with. Whatever follows it was not put there by the
+/// The link that the system started the program with. Whatever follows it was not put there by the
 /// launcher, so then there is no link in it, and nothing else in the arguments counts.
 pub fn asked(mut args: impl Iterator<Item = OsString>) -> Option<String> {
     if args.next()? != ASKED {
@@ -102,29 +96,6 @@ pub fn take(own: &Path) -> Option<Result<Link, ()>> {
     fs::File::open(&path).ok()?.take(LONGEST as u64 + 1).read_to_end(&mut link).ok()?;
     let _ = fs::remove_file(path);
     Some(str::from_utf8(&link).ok().and_then(read).ok_or(()))
-}
-
-fn command(home: &Path) -> String {
-    format!("\"{}\" {ASKED} \"%1\"", home.display())
-}
-
-/// Lets Windows open the links with the installed launcher, `home`.
-pub fn register(class: &str, home: &Path) -> io::Result<()> {
-    let (class, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(class)?;
-    class.set_value("", &format!("URL:{}", install::TITLE))?;
-    class.set_value("URL Protocol", &"")?;
-    class.create_subkey(COMMAND)?.0.set_value("", &command(home))
-}
-
-/// Ends that, unless another program has taken the links over.
-pub fn unregister(class: &str, home: &Path) -> io::Result<()> {
-    let user = RegKey::predef(HKEY_CURRENT_USER);
-    let opens = user.open_subkey(format!(r"{class}\{COMMAND}"));
-    let opens = opens.and_then(|key| key.get_value::<String, _>(""));
-    if opens.is_ok_and(|opens| opens == command(home)) {
-        return user.delete_subkey_all(class);
-    }
-    Ok(())
 }
 
 /// What the window asks about a link.

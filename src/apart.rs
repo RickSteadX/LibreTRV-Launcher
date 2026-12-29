@@ -6,6 +6,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::pc;
+
 pub const FOLDERS: &str = "Accounts";
 const MODS: &str = "mods";
 /// The folder of a game without mods.
@@ -60,11 +62,11 @@ fn line_up(game: &Path, own: &Path) -> io::Result<()> {
         let (from, to) = (entry.path(), own.join(&name));
         // A folder may be a link of the player's own.
         if from.is_dir() {
-            if junction::get_target(&to).is_ok_and(|target| target == from) {
+            if pc::joined(&to).is_ok_and(|target| target == from) {
                 continue;
             }
             unlink(&to)?;
-            junction::create(&from, &to)?;
+            pc::join(&from, &to)?;
         } else if !same(&from, &to) {
             unlink(&to)?;
             fs::hard_link(&from, &to)?;

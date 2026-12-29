@@ -1,7 +1,7 @@
 //! Signing in and starting the game. The server's answer to a sign-in is a ticket; the game reads
 //! it from the file that `[User] Ticket` names and skips its login window.
 
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -12,9 +12,11 @@ use sha2::{Digest, Sha256};
 use ureq::Agent;
 use zeroize::Zeroizing;
 
+use crate::pc;
 use crate::server::{self, ServerInfo};
 use crate::texts::language;
 
+/// The game's own program, by which a folder with a game is known on every system.
 pub const EXE: &str = "Trove_x64.exe";
 const CHANNEL: &str = "131";
 const TICKET_MAX: u64 = 16 * 1024;
@@ -269,7 +271,7 @@ pub struct Game {
     process: Process,
     ticket: Option<PathBuf>,
     since: Instant,
-    /// Windows ended the game for an error in it.
+    /// The system ended the game for an error in it.
     pub crashed: bool,
 }
 
@@ -280,7 +282,7 @@ impl Game {
             Process::Own(child) => match child.try_wait() {
                 Ok(None) => true,
                 Ok(Some(ended)) => {
-                    self.crashed = is_crash(ended.code());
+                    self.crashed = pc::is_crash(ended);
                     false
                 }
                 Err(_) => false,
@@ -314,15 +316,15 @@ impl Game {
     }
 }
 
-/// Whether an exit code is one that Windows gives for an error, such as 0xC0000005.
-fn is_crash(code: Option<i32>) -> bool {
-    code.is_some_and(|code| code as u32 >= 0xC000_0000 && code != -1)
-}
-
 impl Drop for Game {
     fn drop(&mut self) {
         self.forget();
     }
+}
+
+/// The name of the program that starts the game here, or why there is none.
+pub fn client(info: &ServerInfo) -> Result<String, String> {
+    pc::client(info.client.as_deref(), &info.name)
 }
 
 /// Starts the game in `folder` for `signed`, its files in `own`, the launcher's data folder.
@@ -332,11 +334,7 @@ pub fn start(
     info: &ServerInfo,
     signed: &SignedIn,
 ) -> Result<Game, String> {
-    let name = info.client.as_deref().unwrap_or(EXE);
-    let exe = folder.join(name);
-    if !exe.is_file() {
-        return Err(t!("play.is_missing_in", exe = name, folder = folder.display()));
-    }
+    let exe = pc::program(folder, &client(info)?)?;
     let failed = |error: std::io::Error| t!("play.the_game_could_not_be_started", error);
     fs::create_dir_all(own).map_err(failed)?;
     sweep(own);
@@ -385,7 +383,7 @@ fn write_ticket(own: &Path, ticket: &Ticket) -> std::io::Result<PathBuf> {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     let unique = now.unwrap_or_default().as_nanos();
     let path = own.join(format!("{TICKET_PREFIX}{}-{unique}.txt", std::process::id()));
-    let mut file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+    let mut file = pc::private().write(true).create_new(true).open(&path)?;
     file.write_all(ticket.0.as_bytes())?;
     file.sync_data()?;
     Ok(path)
@@ -506,20 +504,16 @@ mod tests {
     }
 
     #[test]
-    fn an_error_is_told_from_an_ordinary_end() {
-        let codes = [0xC000_0005_u32 as i32, 0xC000_0409_u32 as i32, 0, 1, -1];
-        assert_eq!(codes.map(|code| is_crash(Some(code))), [true, true, false, false, false]);
-    }
-
-    #[test]
     fn a_missing_game_is_told() {
         let dir = tempfile::tempdir().unwrap();
-        let told = start(dir.path(), dir.path(), &info(None), &signed("a")).err().unwrap();
-        assert!(told.contains(EXE));
+        let told = |client: Option<&str>| {
+            let info = ServerInfo { client: client.map(str::to_owned), ..info(None) };
+            start(dir.path(), dir.path(), &info, &signed("a")).err().unwrap()
+        };
+        let none = told(None);
+        assert!(none.contains(EXE) || none.contains("Example"), "{none}");
         fs::write(dir.path().join(EXE), "").unwrap();
-        let other = ServerInfo { client: Some("client.exe".into()), ..info(None) };
-        let told = start(dir.path(), dir.path(), &other, &signed("a")).err().unwrap();
-        assert!(told.contains("client.exe"));
+        assert!(told(Some("client.exe")).contains("client"));
         fs::remove_file(dir.path().join(EXE)).unwrap();
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
     }

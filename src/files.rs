@@ -1,7 +1,7 @@
 //! The game files: which ones a folder lacks, and fetching them. A file reaches its place only
 //! once its SHA-256 is right.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ureq::Agent;
 
-use crate::{look, server};
+use crate::{look, pc, server};
 
 const LIST_MAX: u64 = 16 * 1024 * 1024;
 const WORKERS: usize = 8;
@@ -112,7 +112,8 @@ pub fn launcher(agent: &Agent, base: &str) -> Option<Newest> {
         #[serde(default)]
         signature: String,
     }
-    let bytes = server::get(agent, &format!("{base}/builds/launcher.json"), LIST_MAX).ok()?;
+    let list = format!("{base}/builds/launcher{}.json", pc::kind());
+    let bytes = server::get(agent, &list, LIST_MAX).ok()?;
     let Signed { list, signature } = serde_json::from_slice(&bytes).ok()?;
     let version = list.build.clone();
     let file = checked(list, &version).ok()?.files.pop()?;
@@ -176,8 +177,7 @@ pub fn tidy(list: &FileList, folder: &Path) -> usize {
     if is_foreign(folder) {
         return 0;
     }
-    let now: std::collections::HashSet<String> =
-        list.files.iter().map(|file| file.path.to_lowercase()).collect();
+    let now: HashSet<String> = list.files.iter().map(|file| file.path.to_lowercase()).collect();
     let mut kept = Fetched::new();
     let mut gone = 0;
     for (path, sha256) in fetched(folder) {
@@ -204,13 +204,18 @@ pub fn remove_fetched(folder: &Path, path: &str, sha256: &str) -> io::Result<boo
         return Ok(false);
     }
     fs::remove_file(&at)?;
+    remove_empty(folder, path);
+    Ok(true)
+}
+
+/// Removes the folders in `folder` that the file at `path` left empty.
+fn remove_empty(folder: &Path, path: &str) {
     let above = Path::new(path).ancestors().skip(1).filter(|part| !part.as_os_str().is_empty());
     for part in above {
         if fs::remove_dir(folder.join(part)).is_err() {
             break;
         }
     }
-    Ok(true)
 }
 
 /// How a game folder came to be: the launcher made it, or only filled an empty one.
@@ -352,6 +357,39 @@ pub fn missing<'a>(
     Ok(lacking)
 }
 
+/// Gives what `folder` has of `list` under a name in other letters, `UI/a` for `ui/A`, the name that
+/// the list has. Those are two files on some systems, and the lists come from Windows.
+pub fn line_up(list: &FileList, folder: &Path) {
+    if !pc::CASE || is_foreign(folder) {
+        return;
+    }
+    let listed: HashSet<&str> = list.files.iter().map(|file| file.path.as_str()).collect();
+    let lacks = listed.iter().filter(|path| !folder.join(path).exists());
+    let lacks: HashMap<String, &str> = lacks.map(|path| (path.to_lowercase(), *path)).collect();
+    let mut folders = vec![String::new()];
+    while let Some(at) = folders.pop().filter(|_| !lacks.is_empty()) {
+        for entry in fs::read_dir(folder.join(&at)).into_iter().flatten().flatten() {
+            let Ok(name) = entry.file_name().into_string() else { continue };
+            let path = format!("{at}{name}");
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                if ![OWN, "mods", "Accounts"].contains(&path.as_str()) {
+                    folders.push(path + "/");
+                }
+                continue;
+            }
+            let wanted = lacks.get(&path.to_lowercase()).map(|wanted| folder.join(wanted));
+            let Some(to) = wanted.filter(|to| !listed.contains(path.as_str()) && !to.exists())
+            else {
+                continue;
+            };
+            let above = to.parent().map_or(Ok(()), fs::create_dir_all);
+            if above.and_then(|()| fs::rename(entry.path(), to)).is_ok() {
+                remove_empty(folder, &path);
+            }
+        }
+    }
+}
+
 /// Refuses to fetch `files` into `folder` when its disk has no room for them.
 pub fn fits(folder: &Path, files: &[&FileEntry]) -> Result<(), String> {
     let parts = folder.join(OWN).join("parts");
@@ -365,15 +403,7 @@ pub fn fits(folder: &Path, files: &[&FileEntry]) -> Result<(), String> {
 
 /// Refuses when the disk of `folder` has no room for `need` bytes.
 pub fn room(folder: &Path, need: u64) -> Result<(), String> {
-    let whole = std::path::absolute(folder).unwrap_or_else(|_| folder.to_owned());
-    let Ok(disks) = sysinfo::Disks::new_with_refreshed_list() else {
-        return Ok(());
-    };
-    let disk = disks
-        .iter()
-        .filter(|disk| whole.starts_with(disk.mount_point()))
-        .max_by_key(|disk| disk.mount_point().as_os_str().len());
-    match disk.map(sysinfo::Disk::available_space) {
+    match pc::free(folder) {
         Some(free) if free < need => Err(t!(
             "files.the_game_needs_more_and_the",
             need = look::size(need),
@@ -1053,14 +1083,15 @@ pub mod tests {
         let new = FileList { build: "B".into(), files };
         // An install by a launcher that did not write down what it fetched.
         fs::remove_file(fetched_file(&game)).unwrap();
+        line_up(&new, &game);
         let lacking = missing(&new, &game, true, &progress).unwrap();
-        assert_eq!(lacking.len(), 1);
+        assert_eq!(lacking.len(), 1, "a.exe is A.EXE now");
         keep_list(&game, &new);
         assert!(game.join("ui/Old/a.swf").exists(), "a check removes nothing");
         fetch(&server::agent(), &base, &game, &lacking, &progress).unwrap();
         assert_eq!(tidy(&new, &game), 2);
         for stays in
-            ["a.exe", "new", "changed", "ui/own.txt", "mods/x.tmod", "Trove.cfg", "other.cfg"]
+            ["A.EXE", "new", "changed", "ui/own.txt", "mods/x.tmod", "Trove.cfg", "other.cfg"]
         {
             assert!(game.join(stays).exists(), "{stays}");
         }
@@ -1070,6 +1101,32 @@ pub mod tests {
         let empty = FileList { build: "C".into(), files: Vec::new() };
         fs::write(game.join(OWN).join(FOREIGN), "").unwrap();
         assert_eq!(tidy(&empty, &game), 0, "another's game is left alone");
+    }
+
+    #[test]
+    fn a_file_whose_letters_changed_keeps_its_place() {
+        let dir = tempfile::tempdir().unwrap();
+        let game = dir.path().join("Game");
+        let put = |path: &str, text: &str| {
+            fs::create_dir_all(game.join(path).parent().unwrap()).unwrap();
+            fs::write(game.join(path), text).unwrap();
+        };
+        put(".libretrv/made", "folder");
+        put("UI/Icons/A.dds", "one");
+        put("UI/readme", "the player's");
+        put("Own.cfg", "the game's own");
+        put("mods/X.tmod", "mod");
+        let own = FileEntry { changes: true, ..entry("own.cfg", b"new") };
+        let files = vec![entry("ui/icons/a.dds", b"one"), own, entry("mods/x.tmod", b"other")];
+        let list = FileList { build: "B".into(), files };
+        line_up(&list, &game);
+        let lacking = missing(&list, &game, false, &Progress::default()).unwrap();
+        let lacking: Vec<&str> = lacking.iter().map(|file| file.path.as_str()).collect();
+        assert_eq!(lacking, ["mods/x.tmod"], "the player's mods are left alone");
+        assert_eq!(fs::read(game.join("own.cfg")).unwrap(), b"the game's own");
+        if pc::CASE {
+            assert!(!game.join("UI/Icons").exists() && game.join("UI/readme").exists());
+        }
     }
 
     #[test]

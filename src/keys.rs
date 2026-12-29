@@ -361,7 +361,7 @@ pub mod tests {
             FONTS.call_once(|| {
                 let system = iced::advanced::graphics::text::font_system();
                 let mut system = system.write().unwrap();
-                look::FONTS.into_iter().for_each(|font| system.load_font(font.into()));
+                look::fonts().for_each(|font| system.load_font(font.into()));
             });
             let renderer = <Renderer as Headless>::new(look::FONT, Pixels(16.0), None);
             let mut renderer = block_on(renderer).unwrap();
