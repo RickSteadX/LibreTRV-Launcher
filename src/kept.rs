@@ -6,7 +6,7 @@ use std::sync::{Mutex, PoisonError};
 use keyring::{Entry, Error};
 use zeroize::Zeroizing;
 
-const SERVICE: &str = "LibreTRV Launcher";
+const SERVICE: &str = "LibreTRV-Launcher";
 
 /// Runs `job` on an entry alone: Windows mixes up what several threads ask of it at once.
 fn with<T>(

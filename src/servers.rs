@@ -823,7 +823,7 @@ pub mod tests {
     use super::*;
 
     pub const PAGE: &str = r#"{"servers": [
-        {"id": "a1", "name": "New Dawn", "description": "A calm place to build and farm.",
+        {"id": "a1", "name": "LibreTRV", "description": "A calm place to build and farm.",
          "address": "https://login.example.org", "game": "play.example.org:6560",
          "region": "europe", "language": "en", "tags": ["PvE", "Building"], "players": 12,
          "max": 100, "typical": 9.5, "login": "own", "files": "official", "build": "STABLE-103",

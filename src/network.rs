@@ -731,7 +731,7 @@ impl Launcher {
 pub fn offer(app: &Launcher) -> Part<'_> {
     let free = !app.signing_in;
     let info = app.info.as_ref();
-    let name = info.map_or("New Dawn", |info| &info.name);
+    let name = info.map_or(look::OURS, |info| &info.name);
     let is_in = app.settings.network.is_some();
     let main = match is_in {
         _ if app.signing_in => plain(t!("view.signing_in"), None),
@@ -797,7 +797,7 @@ fn field(page: &Page, step: Step, field: Field) -> Part<'_> {
 pub fn view(app: &Launcher, step: Step) -> Part<'_> {
     let page = &app.network;
     let info = app.info.as_ref();
-    let name = look::short(info.map_or("New Dawn", |info| &info.name), 40);
+    let name = look::short(info.map_or(look::OURS, |info| &info.name), 40);
     let invite_only = info.is_some_and(ServerInfo::wants_invite);
     let to = page.text(Field::Email).trim();
     let (title, about, does) = match step {

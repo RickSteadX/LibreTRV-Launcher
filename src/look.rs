@@ -138,7 +138,7 @@ pub fn theme(colours: &Colours) -> Theme {
         warning: colours.lamp,
         danger: colours.bad,
     };
-    Theme::custom_with_fn("New Dawn", palette, |palette| {
+    Theme::custom_with_fn(OURS, palette, |palette| {
         let mut all = Extended::generate(palette);
         let pair = |color, text| Pair { color, text };
         all.background.base = pair(colours.ground, colours.ink);
@@ -399,12 +399,16 @@ fn shrunk(bytes: &[u8], wide: u32, high: u32) -> Option<iced::widget::image::Han
     Some(iced::widget::image::Handle::from_rgba(width, height, pixels.into_raw()))
 }
 
-/// The launcher's own banner, for New Dawn itself while it has no other.
+/// The launcher's own banner, for a server that kept the name [`OURS`] and has no other.
 pub fn own_banner() -> Option<iced::widget::image::Handle> {
     static BANNER: LazyLock<Option<iced::widget::image::Handle>> =
         LazyLock::new(|| picture(include_bytes!("../assets/banner.png")));
     BANNER.clone()
 }
+
+/// The name a server has until its owner gives it one, and that the launcher goes by before it
+/// knows its server.
+pub const OURS: &str = "LibreTRV";
 
 /// The icon as a picture in the window.
 pub fn mark() -> Option<iced::widget::image::Handle> {

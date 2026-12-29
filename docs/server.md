@@ -24,7 +24,7 @@ Every address has to be `https://`, except on your own PC.
 | `GET <files>/objects/<first 2 digits>/<SHA-256>` | One file; it takes ranges, so a stopped download goes on where it was |
 | `GET <files>/objects/<first 2 digits>/<SHA-256>.packed` | The same file compressed with gzip, asked for when the build's list gives its size as `packed`. Without it the launcher takes the file itself |
 
-New Dawn's `trvd` answers the first five, and its `trv-cdn` makes the lists of the builds and the files.
+LibreTRV's `trvd` answers the first four. The host of the files is a plain web server with these files on it; [New Dawn](https://github.com/AallynReed)'s `trv-cdn` makes them.
 
 An optional `api` in `launcher.json` is the `https://` address that `/api/v1/` of the server's public API follows: `"api": "https://trv.example.org"`. Without it there is no Home tab.
 

@@ -483,7 +483,7 @@ does_not_allow_so_they_are = {server}에서 {names} 모드를 허용하지 않�
 [server]
 the_server_sent_details_that_this = 서버가 보낸 정보를 이 런처에서 사용할 수 없습니다.
 is_not_an_https_address = "{url}"은(는) https 주소가 아닙니다.
-the_address_answered_but_not_as = 주소가 응답했지만 New Dawn 서버가 아닙니다.
+the_address_answered_but_not_as = 주소가 응답했지만 LibreTRV 서버가 아닙니다.
 the_server_answered_with_error = 서버가 오류 {status}(으)로 응답했습니다.
 the_server_cannot_be_reached_check = 서버에 연결할 수 없습니다. 연결을 확인하거나 나중에 다시 시도하세요.
 the_server_cannot_be_reached = 서버에 연결할 수 없습니다: {other}.
@@ -556,7 +556,7 @@ remove_the_launcher_in_windows_settings = Windows 설정의 앱, 설치된 앱�
 the_launcher_is_open_close_it = 런처가 열려 있습니다. 닫은 다음 제거하세요.
 the_game_is_running_close_it = 게임이 실행 중입니다. 게임을 닫은 다음 런처를 제거하세요.
 is_still_there_you_can_delete = {path}이(가) 아직 남아 있습니다: {error}. 직접 삭제해도 됩니다.
-remove_libretrv_launcher_and_its_saved = 이 PC에서 New Dawn Launcher와 저장된 로그인 정보를 제거할까요?
+remove_libretrv_launcher_and_its_saved = 이 PC에서 LibreTRV Launcher와 저장된 로그인 정보를 제거할까요?
 should_this_go_too_it_cannot = 다음도 함께 제거할까요? 되돌릴 수 없습니다.
 yes_removes_both_no_keeps_the = "예"는 둘 다 제거하고, "아니요"는 게임을 남기며, "취소"는 아무것도 제거하지 않습니다.
 the_game_and_its_mods_with = 게임과 모드, 그리고 {folder}에 있는 모든 것.

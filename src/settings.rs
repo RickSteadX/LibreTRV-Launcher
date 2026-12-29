@@ -206,7 +206,7 @@ impl Default for Settings {
 /// The launcher's folder in the user's local data, which other users of the PC cannot read.
 pub fn own_folder() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
-    base.join("LibreTRV")
+    base.join("LibreTRV-Launcher")
 }
 
 /// The language picked, before the settings are loaded: a damaged file is left as it is.

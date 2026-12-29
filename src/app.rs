@@ -462,7 +462,7 @@ impl Launcher {
     fn title(&self) -> String {
         match &self.info {
             Some(info) => t!("app.title", name = info.name),
-            None => "New Dawn Launcher".to_owned(),
+            None => install::TITLE.to_owned(),
         }
     }
 
@@ -1590,7 +1590,7 @@ impl Launcher {
         let server = self.info.as_ref().and_then(|info| info.version.as_deref());
         let server = server.unwrap_or("unknown");
         format!(
-            "New Dawn Launcher {VERSION}\nWindows: {windows} ({kernel})\nLanguage: {}\nServer: {server}\nGame build: {build}, {state}\n\
+            "LibreTRV Launcher {VERSION}\nWindows: {windows} ({kernel})\nLanguage: {}\nServer: {server}\nGame build: {build}, {state}\n\
              Folder: {}\nMods: {} on, {off} off, {own} accounts with mods of their own\n",
             texts::language().name(),
             game.display(),
@@ -3117,7 +3117,7 @@ pub mod tests {
             }
         }
         let info = launcher.info.as_mut().unwrap();
-        info.name = "New Dawn".into();
+        info.name = look::OURS.into();
         info.theme = Some("snowfest".into());
         let _ = launcher.update(Message::Theme(Pick::Automatic));
         for (shade, name) in [(Shade::Dark, "own-dark"), (Shade::Light, "own-light")] {

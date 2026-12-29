@@ -3,8 +3,8 @@ name = "libretrv-launcher"
 version = "2026.12.3-beta"
 edition = "2024"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/AallynReed/NewDawn-Launcher"
-description = "Native launcher for New Dawn"
+repository = "https://github.com/RickSteadX/LibreTRV-Launcher"
+description = "Native launcher for LibreTRV"
 
 [[bin]]
 name = "LibreTRV-Launcher"

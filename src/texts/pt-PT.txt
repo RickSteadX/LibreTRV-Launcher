@@ -483,7 +483,7 @@ does_not_allow_so_they_are = {server} não permite {names}, por isso estão agor
 [server]
 the_server_sent_details_that_this = O servidor enviou dados que este launcher não consegue usar.
 is_not_an_https_address = "{url}" não é um endereço https.
-the_address_answered_but_not_as = O endereço respondeu, mas não como um servidor New Dawn.
+the_address_answered_but_not_as = O endereço respondeu, mas não como um servidor LibreTRV.
 the_server_answered_with_error = O servidor respondeu com o erro {status}.
 the_server_cannot_be_reached_check = Não é possível chegar ao servidor. Verifique a sua ligação, ou tente mais tarde.
 the_server_cannot_be_reached = Não é possível chegar ao servidor: {other}.
@@ -556,7 +556,7 @@ remove_the_launcher_in_windows_settings = Remova o launcher nas Definições do 
 the_launcher_is_open_close_it = O launcher está aberto. Feche-o e depois remova-o.
 the_game_is_running_close_it = O jogo está a correr. Feche-o e depois remova o launcher.
 is_still_there_you_can_delete = {path} ainda lá está: {error}. Pode eliminá-lo.
-remove_libretrv_launcher_and_its_saved = Remover deste PC o New Dawn Launcher e os inícios de sessão guardados?
+remove_libretrv_launcher_and_its_saved = Remover deste PC o LibreTRV Launcher e os inícios de sessão guardados?
 should_this_go_too_it_cannot = Remover também isto? Não se pode anular.
 yes_removes_both_no_keeps_the = Sim remove ambos, Não mantém o jogo e Cancelar não remove nada.
 the_game_and_its_mods_with = O jogo e os seus mods, com tudo o que está em {folder}.

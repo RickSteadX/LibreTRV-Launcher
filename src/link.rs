@@ -110,7 +110,7 @@ fn command(home: &Path) -> String {
 /// Lets Windows open the links with the installed launcher, `home`.
 pub fn register(class: &str, home: &Path) -> io::Result<()> {
     let (class, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(class)?;
-    class.set_value("", &"URL:New Dawn Launcher")?;
+    class.set_value("", &format!("URL:{}", install::TITLE))?;
     class.set_value("URL Protocol", &"")?;
     class.create_subkey(COMMAND)?.0.set_value("", &command(home))
 }

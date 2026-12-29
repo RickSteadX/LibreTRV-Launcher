@@ -1,8 +1,8 @@
-The Windows launcher for New Dawn, a private game server. It installs the game, signs you in and starts it. This is a beta version, for 64-bit Windows 10 and 11.
+The launcher for LibreTRV servers. It installs the game, signs you in and starts it. This is a beta version, for 64-bit Windows 10 and 11.
 
 ## Install
 
-1. Run `NewDawn-Launcher.exe`. Windows may warn that it does not know the program, since it is not signed yet: press "More info", then "Run anyway".
+1. Run `LibreTRV-Launcher.exe`. Windows may warn that it does not know the program, since it is not signed yet: press "More info", then "Run anyway".
 2. Press Install. The game takes about 1.6 GB, in a folder of its own that you can change in Settings.
 3. Sign in, or create an account, and press Play.
 

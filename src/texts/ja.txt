@@ -483,7 +483,7 @@ does_not_allow_so_they_are = {server} は {names} を許可していないため
 [server]
 the_server_sent_details_that_this = サーバーから、このランチャーでは使えない情報が届きました。
 is_not_an_https_address = 「{url}」は https のアドレスではありません。
-the_address_answered_but_not_as = アドレスから返答がありましたが、New Dawn サーバーではありません。
+the_address_answered_but_not_as = アドレスから返答がありましたが、LibreTRV サーバーではありません。
 the_server_answered_with_error = サーバーがエラー {status} を返しました。
 the_server_cannot_be_reached_check = サーバーに接続できません。接続を確認するか、後でもう一度お試しください。
 the_server_cannot_be_reached = サーバーに接続できません：{other}。
@@ -556,7 +556,7 @@ remove_the_launcher_in_windows_settings = Windows の設定の「アプリ」、
 the_launcher_is_open_close_it = ランチャーが開いています。閉じてから削除してください。
 the_game_is_running_close_it = ゲームが動いています。閉じてからランチャーを削除してください。
 is_still_there_you_can_delete = {path} がまだ残っています：{error}。手動で削除できます。
-remove_libretrv_launcher_and_its_saved = New Dawn Launcher と保存したサインイン情報を、この PC から削除しますか？
+remove_libretrv_launcher_and_its_saved = LibreTRV Launcher と保存したサインイン情報を、この PC から削除しますか？
 should_this_go_too_it_cannot = 次のものも削除しますか？元に戻すことはできません。
 yes_removes_both_no_keeps_the = 「はい」は両方を削除し、「いいえ」はゲームを残し、「キャンセル」は何も削除しません。
 the_game_and_its_mods_with = ゲームとその MOD、{folder} にあるすべてのもの。

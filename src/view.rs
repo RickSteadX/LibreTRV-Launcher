@@ -86,7 +86,7 @@ fn page(app: &Launcher) -> Part<'_> {
 }
 
 fn banner(app: &Launcher) -> Part<'_> {
-    let ours = app.info.as_ref().is_none_or(|info| info.name == "New Dawn");
+    let ours = app.info.as_ref().is_none_or(|info| info.name == look::OURS);
     let own = || ours.then(look::own_banner).flatten();
     let board: Part = match app.banners.front().cloned().or_else(own) {
         Some(picture) => {
@@ -98,7 +98,7 @@ fn banner(app: &Launcher) -> Part<'_> {
             stack![picture].push(scene).into()
         }
         None => {
-            let name = app.info.as_ref().map_or("New Dawn", |info| &info.name);
+            let name = app.info.as_ref().map_or(look::OURS, |info| &info.name);
             let scene = app.season.map(|season| scene(season, true, app.light, app.moves()));
             let board = container(space()).width(Length::Fill).height(Length::Fill);
             stack![board.style(look::filled(look::BOARD))]

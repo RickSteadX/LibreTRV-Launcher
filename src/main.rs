@@ -65,8 +65,7 @@ fn main() -> iced::Result {
         Ok(None) => return Ok(()),
         Err(why) => {
             log::Log::new(&own).error(&why, &[]);
-            let told =
-                rfd::MessageDialog::new().set_title("New Dawn Launcher").set_description(why);
+            let told = rfd::MessageDialog::new().set_title(install::TITLE).set_description(why);
             told.set_level(rfd::MessageLevel::Error).show();
             return Ok(());
         }

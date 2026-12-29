@@ -483,7 +483,7 @@ does_not_allow_so_they_are = {server} 不允许 {names}，因此已停用。"模
 [server]
 the_server_sent_details_that_this = 服务器发来的信息，此启动器无法使用。
 is_not_an_https_address = "{url}" 不是 https 地址。
-the_address_answered_but_not_as = 该地址有回复，但不是 New Dawn 服务器。
+the_address_answered_but_not_as = 该地址有回复，但不是 LibreTRV 服务器。
 the_server_answered_with_error = 服务器返回错误 {status}。
 the_server_cannot_be_reached_check = 无法连接服务器。请检查网络，或稍后再试。
 the_server_cannot_be_reached = 无法连接服务器：{other}。
@@ -556,7 +556,7 @@ remove_the_launcher_in_windows_settings = 请在 Windows 设置的"应用"、"�
 the_launcher_is_open_close_it = 启动器正在运行。请先关闭，然后移除。
 the_game_is_running_close_it = 游戏正在运行。请先关闭游戏，然后移除启动器。
 is_still_there_you_can_delete = {path} 仍然存在：{error}。你可以手动删除。
-remove_libretrv_launcher_and_its_saved = 要从此电脑移除 New Dawn Launcher 及其保存的登录信息吗？
+remove_libretrv_launcher_and_its_saved = 要从此电脑移除 LibreTRV Launcher 及其保存的登录信息吗？
 should_this_go_too_it_cannot = 以下内容也要移除吗？此操作无法撤销。
 yes_removes_both_no_keeps_the = "是"移除两者，"否"保留游戏，"取消"不移除任何内容。
 the_game_and_its_mods_with = 游戏及其模组，以及 {folder} 中的所有内容。

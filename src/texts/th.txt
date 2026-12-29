@@ -483,7 +483,7 @@ does_not_allow_so_they_are = {server} ไม่อนุญาต {names} จึ
 [server]
 the_server_sent_details_that_this = เซิร์ฟเวอร์^ส่งรายละเอียด^ที่ตัวเปิดเกมนี้^ใช้ไม่ได้
 is_not_an_https_address = "{url}" ไม่ใช่^ที่อยู่ https
-the_address_answered_but_not_as = ที่อยู่นี้^ตอบกลับ แต่ไม่ใช่^เซิร์ฟเวอร์ New Dawn
+the_address_answered_but_not_as = ที่อยู่นี้^ตอบกลับ แต่ไม่ใช่^เซิร์ฟเวอร์ LibreTRV
 the_server_answered_with_error = เซิร์ฟเวอร์^ตอบด้วย^ข้อผิดพลาด {status}
 the_server_cannot_be_reached_check = ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจการเชื่อมต่อ หรือลองใหม่^ภายหลัง
 the_server_cannot_be_reached = ติดต่อเซิร์ฟเวอร์ไม่ได้: {other}
@@ -556,7 +556,7 @@ remove_the_launcher_in_windows_settings = นำตัวเปิดเกม�
 the_launcher_is_open_close_it = ตัวเปิดเกม^เปิดอยู่ ปิดก่อน แล้วจึงนำออก
 the_game_is_running_close_it = เกมทำงานอยู่ ปิดเกมก่อน แล้วจึงนำ^ตัวเปิดเกมออก
 is_still_there_you_can_delete = {path} ยังอยู่: {error} คุณลบเองได้
-remove_libretrv_launcher_and_its_saved = นำ New Dawn Launcher และการเข้าสู่ระบบ^ที่บันทึกไว้^ออกจากพีซีนี้^ไหม
+remove_libretrv_launcher_and_its_saved = นำ LibreTRV Launcher และการเข้าสู่ระบบ^ที่บันทึกไว้^ออกจากพีซีนี้^ไหม
 should_this_go_too_it_cannot = จะนำสิ่งนี้^ออกด้วยไหม การทำเช่นนี้^ย้อนกลับไม่ได้
 yes_removes_both_no_keeps_the = ใช่ นำออกทั้งสองอย่าง ไม่ใช่ เก็บเกมไว้ และ ยกเลิก ไม่นำอะไรออก
 the_game_and_its_mods_with = เกมและม็อด พร้อมทุกอย่าง^ใน {folder}

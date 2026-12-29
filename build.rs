@@ -6,8 +6,8 @@ fn main() {
     }
     let mut resources = winresource::WindowsResource::new();
     resources.set_icon("assets/icon.ico");
-    resources.set("ProductName", "New Dawn Launcher");
-    resources.set("FileDescription", "New Dawn Launcher");
+    resources.set("ProductName", "LibreTRV Launcher");
+    resources.set("FileDescription", "LibreTRV Launcher");
     resources.set("OriginalFilename", "LibreTRV-Launcher.exe");
     resources.compile().expect("the Windows resources compile");
 }

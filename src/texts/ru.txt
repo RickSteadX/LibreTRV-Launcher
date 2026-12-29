@@ -483,7 +483,7 @@ does_not_allow_so_they_are = {server} не разрешает {names}, поэт�
 [server]
 the_server_sent_details_that_this = Сервер прислал сведения, которые лаунчер не может использовать.
 is_not_an_https_address = "{url}" не является адресом https.
-the_address_answered_but_not_as = Адрес ответил, но не как сервер New Dawn.
+the_address_answered_but_not_as = Адрес ответил, но не как сервер LibreTRV.
 the_server_answered_with_error = Сервер ответил ошибкой {status}.
 the_server_cannot_be_reached_check = Сервер недоступен. Проверьте подключение или попробуйте позже.
 the_server_cannot_be_reached = Сервер недоступен: {other}.
@@ -556,7 +556,7 @@ remove_the_launcher_in_windows_settings = Удалите лаунчер в па�
 the_launcher_is_open_close_it = Лаунчер открыт. Закройте его, затем удалите.
 the_game_is_running_close_it = Игра запущена. Закройте её, затем удалите лаунчер.
 is_still_there_you_can_delete = {path} всё ещё на месте: {error}. Его можно удалить вручную.
-remove_libretrv_launcher_and_its_saved = Удалить New Dawn Launcher и его сохранённые входы с этого компьютера?
+remove_libretrv_launcher_and_its_saved = Удалить LibreTRV Launcher и его сохранённые входы с этого компьютера?
 should_this_go_too_it_cannot = Удалить и это? Отменить будет нельзя.
 yes_removes_both_no_keeps_the = "Да" удалит всё, "Нет" оставит игру, "Отмена" не удалит ничего.
 the_game_and_its_mods_with = Игра и её моды, со всем, что есть в {folder}.

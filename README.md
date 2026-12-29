@@ -1,14 +1,14 @@
-<p align="center"><img src="assets/logo.png" alt="New Dawn" width="640"></p>
+<p align="center"><img src="assets/logo.png" alt="LibreTRV" width="640"></p>
 
-# NewDawn-Launcher
+# LibreTRV-Launcher
 
-The Windows launcher for New Dawn, a private game server based on [LibreTRV](https://github.com/RickSteadX/LibreTRV). It installs the game, signs you in and starts it.
+The launcher for [LibreTRV](https://github.com/RickSteadX/LibreTRV) servers. It installs the game, signs you in and starts it.
 
 It is a beta version. Not affiliated with or endorsed by Gamigo or Trion Worlds.
 
 ## Get it
 
-1. Download the launcher from the [releases](https://github.com/AallynReed/NewDawn-Launcher/releases)
+1. Download the launcher from the [releases](https://github.com/RickSteadX/LibreTRV-Launcher/releases)
 2. Press Install
 3. Sign in and press Play
 
@@ -40,5 +40,7 @@ Written in Rust with [iced](https://iced.rs).
 - [Building and releasing](docs/building.md): server address, update key and languages
 
 ## Licence
+
+Made from the [New Dawn launcher](https://github.com/AallynReed/NewDawn-Launcher) by Aallyn.
 
 [AGPL-3.0-or-later](LICENSE). The fonts in `assets/fonts` are under the SIL Open Font License 1.1.

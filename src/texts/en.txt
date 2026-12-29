@@ -483,7 +483,7 @@ does_not_allow_so_they_are = {server} does not allow {names}, so they are off no
 [server]
 the_server_sent_details_that_this = The server sent details that this launcher cannot use.
 is_not_an_https_address = "{url}" is not an https address.
-the_address_answered_but_not_as = The address answered, but not as a New Dawn server.
+the_address_answered_but_not_as = The address answered, but not as a LibreTRV server.
 the_server_answered_with_error = The server answered with error {status}.
 the_server_cannot_be_reached_check = The server cannot be reached. Check your connection, or try again later.
 the_server_cannot_be_reached = The server cannot be reached: {other}.
@@ -556,7 +556,7 @@ remove_the_launcher_in_windows_settings = Remove the launcher in Windows' Settin
 the_launcher_is_open_close_it = The launcher is open. Close it, then remove it.
 the_game_is_running_close_it = The game is running. Close it, then remove the launcher.
 is_still_there_you_can_delete = {path} is still there: {error}. You can delete it.
-remove_libretrv_launcher_and_its_saved = Remove New Dawn Launcher and its saved sign-ins from this PC?
+remove_libretrv_launcher_and_its_saved = Remove LibreTRV Launcher and its saved sign-ins from this PC?
 should_this_go_too_it_cannot = Should this go too? It cannot be undone.
 yes_removes_both_no_keeps_the = Yes removes both, No keeps the game, and Cancel removes nothing.
 the_game_and_its_mods_with = The game and its mods, with everything in {folder}.
