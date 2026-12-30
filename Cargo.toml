@@ -3,7 +3,7 @@ name = "libretrv-launcher"
 version = "2027.1.2-beta"
 edition = "2024"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/RickSteadX/LibreTRV-Launcher"
+repository = "https://github.com/LibreTRV/LibreTRV-Launcher"
 description = "Native launcher for LibreTRV"
 
 [[bin]]

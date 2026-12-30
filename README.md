@@ -7,13 +7,13 @@
 
 # LibreTRV-Launcher
 
-The launcher for [LibreTRV](https://github.com/RickSteadX/LibreTRV) servers. It installs the game, signs you in and starts it.
+The launcher for [LibreTRV](https://github.com/LibreTRV/LibreTRV) servers. It installs the game, signs you in and starts it.
 
 It is a beta version, for Windows and Linux. Not affiliated with or endorsed by Gamigo or Trion Worlds.
 
 ## Get it
 
-1. Download the launcher from the [releases](https://github.com/RickSteadX/LibreTRV-Launcher/releases): `LibreTRV-Launcher.exe` for Windows, or `LibreTRV-Launcher-linux-x86_64.tar.gz` for Linux, which you unpack where it is to stay
+1. Download the launcher from the [releases](https://github.com/LibreTRV/LibreTRV-Launcher/releases): `LibreTRV-Launcher.exe` for Windows, or `LibreTRV-Launcher-linux-x86_64.tar.gz` for Linux, which you unpack where it is to stay
 2. Press Install
 3. Sign in and press Play
 
